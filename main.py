@@ -49,6 +49,23 @@ app.add_middleware(
 STATIC_DIR = Path(__file__).resolve().parent / "static"
 STATIC_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+if (STATIC_DIR / "data").exists():
+    app.mount("/data", StaticFiles(directory=str(STATIC_DIR / "data")), name="static_data")
+
+
+@app.get("/styles.css")
+def serve_root_css():
+    return FileResponse(str(STATIC_DIR / "styles.css"), media_type="text/css")
+
+
+@app.get("/app.js")
+def serve_root_js():
+    return FileResponse(str(STATIC_DIR / "app.js"), media_type="application/javascript")
+
+
+@app.get("/hero_3d.jpg")
+def serve_root_hero():
+    return FileResponse(str(STATIC_DIR / "hero_3d.jpg"), media_type="image/jpeg")
 
 CUSTOM_UPLOAD_DIR = DIR_AUDIT / "custom_uploads"
 CUSTOM_UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
