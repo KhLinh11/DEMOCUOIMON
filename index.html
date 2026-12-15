@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VNM-GT-DA-07 — Nền tảng Workflow 5 Bước & Phân tích Vinamilk</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css?v=2" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+</head>
+<body>
+  <!-- ==================== MÀN HÌNH 0: TRANG BÌA (LANDING COVER — PASTEL 3D HERO) ==================== -->
+  <section id="landing-screen" class="landing-screen">
+    <div class="landing-ambient">
+      <div class="orb orb-1"></div>
+      <div class="orb orb-2"></div>
+      <div class="orb orb-3"></div>
+    </div>
+
+    <div class="hero-frame">
+      <!-- Background 3D Artwork seamlessly blended on the right -->
+      <div class="hero-art-layer" aria-hidden="true">
+        <img id="hero-3d-img" src="/static/hero_3d.jpg?v=2" alt="3D Pastel Analytics Art" class="hero-3d-img" />
+      </div>
+
+      <!-- Top Navigation Bar inside Floating Hero Frame -->
+      <header class="hero-nav">
+        <div class="hero-logo">
+          <span class="hero-logo-mark"></span>
+          <span>VINAMILK<strong>·DA07</strong></span>
+        </div>
+
+        <nav class="hero-links">
+          <a href="javascript:void(0)" onclick="enterWorkspace(true, 1)">Tổng quan &amp; BG1–2</a>
+          <a href="javascript:void(0)" onclick="enterWorkspace(true, 2)">Data Mart BG3</a>
+          <a href="javascript:void(0)" onclick="enterWorkspace(true, 3)">PSM + DiD BG4</a>
+          <a href="javascript:void(0)" onclick="enterWorkspace(true, 4)">Dashboard BG6</a>
+          <a href="javascript:void(0)" onclick="enterWorkspace(true, 5)">AI Agent BG7</a>
+        </nav>
+
+        <div id="landing-api-badge" class="hero-api-pill api-loading" onclick="checkHealth(true)" title="Nhấn để kiểm tra lại kết nối Gemini API">
+          <span class="status-dot"></span>
+          <span id="landing-api-text">Kiểm tra API...</span>
+        </div>
+      </header>
+
+      <!-- Main Hero Content (Left Typography + Right 3D Orbital Space) -->
+      <div class="hero-body">
+        <div class="hero-copy">
+          <div class="hero-eyebrow">NỀN TẢNG WORKFLOW 5 BƯỚC · DUCKDB + GEMINI AI</div>
+          <h1>Đến Đúng<br/>Cửa Hàng,<br/>Đúng Chương Trình</h1>
+          <p class="hero-desc">
+            Hệ thống xử lý dữ liệu &amp; đề xuất kinh doanh đa bài toán, tích hợp trọn vẹn
+            <strong>Dự án Vinamilk (VNM-GT-DA-07)</strong> trên <strong>3.836.789 dòng</strong> thực tế:
+            Làm sạch 5 chiều · Entity Resolution · PSM+DiD · Dashboard 3 trang · AI Agent 3 lớp.
+          </p>
+
+          <div class="hero-cta-row">
+            <button class="btn-hero-primary" onclick="enterWorkspace(false)">
+              VÀO LÀM VIỆC &rarr;
+            </button>
+            <button class="btn-hero-glass" onclick="enterWorkspace(true)">
+              Mở nhanh Case mẫu: Đề 07
+            </button>
+          </div>
+
+          <div id="landing-pipeline-strip" class="hero-status-strip">
+            <span class="h-chip" id="strip-raw">9/9 CSV</span>
+            <span class="h-chip" id="strip-clean">Data Mart BG3</span>
+            <span class="h-chip" id="strip-models">PSM+DiD BG4</span>
+            <span class="h-chip" id="strip-reports">BG1–BG10 Sẵn sàng</span>
+          </div>
+        </div>
+
+        <div class="hero-right-spacer">
+          <div class="hero-glass-badge badge-top">
+            <span class="gb-dot"></span>
+            <div>
+              <strong>Single Source of Truth</strong>
+              <small>Sai lệch Dashboard vs BG5 = 0</small>
+            </div>
+          </div>
+          <div class="hero-glass-badge badge-bottom">
+            <span class="gb-dot sky"></span>
+            <div>
+              <strong>12 NPP · 86 NVBH · 15.003 CH</strong>
+              <small>AI Agent 30/30 · 0 bịa số</small>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Bar inside Hero Frame (Circular Shortcut Icons + Palette Swatch) -->
+      <footer class="hero-footer">
+        <div class="hero-circle-group">
+          <button class="circle-icon" onclick="enterWorkspace(true, 1)" title="Bước 1: Hồ sơ hóa 9 CSV">1</button>
+          <button class="circle-icon" onclick="enterWorkspace(true, 2)" title="Bước 2: Làm sạch 5 chiều & Gate 0">2</button>
+          <button class="circle-icon" onclick="enterWorkspace(true, 3)" title="Bước 3: Kinh tế lượng PSM+DiD">3</button>
+          <button class="circle-icon" onclick="enterWorkspace(true, 4)" title="Bước 4: Dashboard 3 trang BG6">4</button>
+          <button class="circle-icon" onclick="enterWorkspace(true, 5)" title="Bước 5: AI Agent & BG7–BG10">5</button>
+        </div>
+        <div class="hero-meta-note">
+          DA301 · Deterministic Sandbox (Seed = 42) · Bảo mật Mục 10
+        </div>
+      </footer>
+    </div>
+  </section>
+
+  <!-- ==================== WORKSPACE CHÍNH (WORKFLOW 5 BƯỚC) ==================== -->
+  <div id="workspace-screen" class="workspace-screen hidden">
+    <!-- Global Control Bar -->
+    <header class="global-bar">
+      <div class="gb-left">
+        <button class="btn btn-ghost btn-sm" onclick="backToLanding()">&larr; Về Trang bìa</button>
+        <div class="case-selector-wrap">
+          <label for="case-select" class="sr-only">Chọn bài toán</label>
+          <select id="case-select" class="select-pill" onchange="onCaseChange(this.value)">
+            <option value="vinamilk_da07">Case mẫu #1: Đề 07 Vinamilk (VNM-GT-DA-07)</option>
+            <option value="custom">Bài toán mới (Tải dữ liệu tùy chỉnh)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="gb-right">
+        <div id="ws-api-badge" class="api-badge api-loading" onclick="checkHealth(true)">
+          <span class="status-dot"></span>
+          <span id="ws-api-text">API...</span>
+        </div>
+
+        <div class="mode-switch" title="Strict Gate khóa chuyển bước nếu chưa đạt kiểm định; Demo Tự do cho phép xem nhanh mọi bước">
+          <button id="btn-mode-strict" class="mode-btn active" onclick="setMode('strict')">Strict Gate</button>
+          <button id="btn-mode-demo" class="mode-btn" onclick="setMode('demo')">Demo Tự do</button>
+        </div>
+
+        <button class="btn btn-pastel btn-sm" onclick="openAuditDrawer()">
+          Độ tin cậy &amp; Nhật ký BG10
+        </button>
+      </div>
+    </header>
+
+    <!-- 5-Step Progress Stepper -->
+    <nav class="stepper-bar" id="stepper-bar">
+      <button class="step-pill active" data-step="1" onclick="goToStep(1)">
+        <span class="step-num">1</span>
+        <span class="step-meta"><strong>Tiếp nhận &amp; Kế hoạch</strong><small>BG1 · BG2</small></span>
+        <span class="step-gate-dot" id="sdot-1"></span>
+      </button>
+      <button class="step-pill" data-step="2" onclick="goToStep(2)">
+        <span class="step-num">2</span>
+        <span class="step-meta"><strong>Làm sạch &amp; Data Mart</strong><small>BG3 · Gate 0</small></span>
+        <span class="step-gate-dot" id="sdot-2"></span>
+      </button>
+      <button class="step-pill" data-step="3" onclick="goToStep(3)">
+        <span class="step-num">3</span>
+        <span class="step-meta"><strong>Nhân quả &amp; Tối ưu Tuyến</strong><small>BG4 · PSM+DiD</small></span>
+        <span class="step-gate-dot" id="sdot-3"></span>
+      </button>
+      <button class="step-pill" data-step="4" onclick="goToStep(4)">
+        <span class="step-num">4</span>
+        <span class="step-meta"><strong>Chẩn đoán &amp; Dashboard</strong><small>BG5 · BG6</small></span>
+        <span class="step-gate-dot" id="sdot-4"></span>
+      </button>
+      <button class="step-pill" data-step="5" onclick="goToStep(5)">
+        <span class="step-num">5</span>
+        <span class="step-meta"><strong>AI Agent &amp; Đề xuất</strong><small>BG7–BG10</small></span>
+        <span class="step-gate-dot" id="sdot-5"></span>
+      </button>
+    </nav>
+
+    <main class="workspace-main">
+      <!-- ==================== BƯỚC 1: TIẾP NHẬN, TÍCH HỢP & KHUNG KẾ HOẠCH (BG1 & BG2) ==================== -->
+      <section id="step-1" class="step-panel active">
+        <div class="panel-header">
+          <div>
+            <span class="step-tag">Bước 1 / 5 · Hạng mục A (BG1) &amp; Hạng mục B (BG2)</span>
+            <h2>Tiếp nhận Dữ liệu, Tích hợp Đa bảng &amp; Khung Kế hoạch</h2>
+          </div>
+          <button class="btn btn-pastel btn-sm" onclick="loadVinamilkCase()">Nạp lại Case mẫu Đề 07</button>
+        </div>
+
+        <!-- 2-column Upload + Format Requirements -->
+        <div class="grid-2">
+          <div class="card">
+            <h3>1. Ô Tải lên Dữ liệu (.csv / .xlsx / .parquet)</h3>
+            <div id="dropzone" class="dropzone" onclick="document.getElementById('file-input').click()">
+              <div class="dz-icon">&#8679;</div>
+              <p><strong>Kéo thả nhiều tệp vào đây</strong> hoặc nhấn để chọn tệp</p>
+              <small>Hỗ trợ nhiều bảng cùng lúc (.csv, .xlsx, .parquet) hoặc dùng bộ 9 tệp CSV gốc Đề 07 Vinamilk</small>
+              <input id="file-input" type="file" multiple accept=".csv,.xlsx,.parquet" class="hidden" onchange="handleFileUpload(this.files)" />
+            </div>
+            <div class="btn-row mt-12">
+              <button class="btn btn-primary btn-sm" onclick="loadVinamilkCase()">Nạp đủ 9 tệp Đề 07 Vinamilk (3.836.789 dòng)</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>2. Bảng Điều kiện Định dạng &amp; Kiểm tra Tức thời</h3>
+            <ul class="check-list">
+              <li><strong>Bảng mã:</strong> UTF-8 (có hoặc không BOM), không lỗi ký tự tiếng Việt.</li>
+              <li><strong>Tiêu đề cột (Header):</strong> Không trống, không trùng tên cột.</li>
+              <li><strong>Đối chiếu số dòng thực tế:</strong> Đếm vật lý từng tệp &amp; đối chiếu với hồ sơ đề bài (phát hiện sớm sai lệch).</li>
+              <li><strong>Checksum SHA-256 &amp; Kiểu dữ liệu:</strong> Ghi nhận toàn vẹn dữ liệu nguồn trước khi làm sạch.</li>
+            </ul>
+            <div id="step1-file-status" class="table-wrap mt-12"></div>
+          </div>
+        </div>
+
+        <!-- Multi-table Integration Zone -->
+        <div class="card mt-16" id="step1-integration-card">
+          <h3>3. Khu vực Khám phá Liên kết &amp; Gộp Bảng (Tự động bật khi có &ge; 2 bảng)</h3>
+          <div class="notice-banner info">
+            <strong>Lưu ý phương pháp luận:</strong> Bảng phân tích trung tâm cấp <code>Cửa hàng × Tuần</code> chỉ được chốt sau khi làm sạch 5 chiều và gộp thực thể liên NPP ở Bước 2. Khi nạp đủ 9 bảng Đề 07, hệ thống <strong>tự động khóa chọn Tùy chọn A</strong> để tránh nhân bản dòng trên 3,84 triệu dòng.
+          </div>
+          <div class="grid-2 mt-12">
+            <div class="option-box selected" id="option-a-box">
+              <div class="option-header">
+                <span class="badge badge-green">Tùy chọn A · Khóa mặc định cho Đề 07</span>
+                <strong>DuckDB Relational Schema (PK &rarr; FK)</strong>
+              </div>
+              <p class="muted">Nhận diện đúng chiều bảng cha (<code>PK</code>) &rarr; bảng con (<code>FK</code>) (<code>outlets.csv</code> là bảng cha của <code>visits</code>, <code>order_lines</code>, <code>program_enrollments</code>), đo tỷ lệ khớp khóa (<code>Match Rate %</code>) và đếm bản ghi mồ côi mà không phình RAM.</p>
+              <div id="step1-fk-table" class="table-wrap mt-8"></div>
+            </div>
+
+            <div class="option-box" id="option-b-box">
+              <div class="option-header">
+                <span class="badge badge-purple">Tùy chọn B · Xem trước tương tác</span>
+                <strong>Join Preview &amp; Cảnh báo Nhân bản dòng (Fan-out)</strong>
+              </div>
+              <div class="form-grid-4 mt-8">
+                <select id="jp-left" class="input-sm">
+                  <option value="outlets">outlets</option>
+                  <option value="visits">visits</option>
+                  <option value="order_lines">order_lines</option>
+                  <option value="distributors">distributors</option>
+                  <option value="sales_reps">sales_reps</option>
+                </select>
+                <select id="jp-right" class="input-sm">
+                  <option value="visits">visits</option>
+                  <option value="order_lines">order_lines</option>
+                  <option value="distributors">distributors</option>
+                  <option value="products">products</option>
+                  <option value="program_enrollments">program_enrollments</option>
+                </select>
+                <input id="jp-key" class="input-sm" value="outlet_id" placeholder="Khóa nối..." />
+                <select id="jp-type" class="input-sm">
+                  <option value="LEFT">LEFT JOIN</option>
+                  <option value="INNER">INNER JOIN</option>
+                </select>
+              </div>
+              <button class="btn btn-pastel btn-sm mt-8" onclick="runJoinPreview()">Gộp thử &amp; Kiểm tra Fan-out (10 dòng đầu)</button>
+              <div id="jp-result" class="mt-8"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4 Toggle Sections in Step 1 -->
+        <div class="toggle-group mt-16">
+          <div class="toggle-card">
+            <button class="toggle-btn" onclick="toggleSection('s1-profiling', this)">
+              <span>Hồ sơ hóa 9 tệp (Profiling: số dòng, tỷ lệ Null, min/median/max, phân phối cột chính)</span>
+              <span class="chev">&#9662;</span>
+            </button>
+            <div id="s1-profiling" class="toggle-body hidden"></div>
+          </div>
+
+          <div class="toggle-card">
+            <button class="toggle-btn" onclick="toggleSection('s1-erd', this)">
+              <span>Sơ đồ quan hệ bảng (ERD) &amp; Từ điển dữ liệu đầy đủ (BG2)</span>
+              <span class="chev">&#9662;</span>
+            </button>
+            <div id="s1-erd" class="toggle-body hidden"></div>
+          </div>
+
+          <div class="toggle-card">
+            <button class="toggle-btn" onclick="toggleSection('s1-external', this)">
+              <span>Dữ liệu bên ngoài Mục 6.3 (Thị trường sữa VN, Lịch Tết/Hè/Tựu trường, Học thuật DiD/PSM, Dân số &amp; Đô thị hóa)</span>
+              <span class="chev">&#9662;</span>
+            </button>
+            <div id="s1-external" class="toggle-body hidden"></div>
+          </div>
+
+          <div class="toggle-card">
+            <button class="toggle-btn" onclick="toggleSection('s1-plan', this)">
+              <span>Bảng kế hoạch Q1–Q8, 7 nhận định Mục 3 &amp; Công thức KPI chuẩn hóa (BG1)</span>
+              <span class="chev">&#9662;</span>
+            </button>
+            <div id="s1-plan" class="toggle-body hidden"></div>
+          </div>
+        </div>
+
+        <!-- Gate 1 Status Banner & HITL -->
+        <div id="gate1-banner" class="gate-box mt-16"></div>
+      </section>
+
+      <!-- ==================== BƯỚC 2: LÀM SẠCH 5 CHIỀU & DATA MART (BG3) ==================== -->
+      <section id="step-2" class="step-panel">
+        <div class="panel-header">
+          <div>
+            <span class="step-tag">Bước 2 / 5 · Hạng mục C (BG3) · Gate 0</span>
+            <h2>Kiểm toán Chất lượng 5 Chiều, Entity Resolution &amp; Data Mart</h2>
+          </div>
+        </div>
+
+        <div id="step2-kpi-strip" class="kpi-grid-4"></div>
+
+        <div class="grid-2 mt-16">
+          <div class="card">
+            <h3>Tổng hợp Lỗi theo 5 Chiều Chất lượng Dữ liệu</h3>
+            <div id="step2-5dim-table" class="table-wrap"></div>
+          </div>
+          <div class="card">
+            <h3>Gộp Mã Cửa hàng Trùng Liên NPP (Entity Resolution) &amp; Độ nhạy</h3>
+            <p class="muted">Chỉ xét cặp cửa hàng khác <code>distributor_id</code> có tọa độ hợp lệ trong lãnh thổ Việt Nam, kết hợp khoảng cách Haversine + độ tương đồng tên/địa chỉ chuẩn hóa &rarr; gộp thành <code>canonical_outlet_id</code>.</p>
+            <div id="step2-er-table" class="table-wrap mt-8"></div>
+          </div>
+        </div>
+
+        <div class="card mt-16">
+          <h3>Bảng Phân tích Trung tâm (Data Mart cấp <code>Cửa hàng × Tuần</code> · Thứ Hai – Thứ Bảy)</h3>
+          <div id="step2-mart-summary"></div>
+        </div>
+
+        <!-- 3 Toggle Sections in Step 2 -->
+        <div class="toggle-group mt-16">
+          <div class="toggle-card">
+            <button class="toggle-btn" onclick="toggleSection('s2-dirty-list', this)">
+              <span>Danh sách chi tiết lỗi bẩn phát hiện theo từng bảng &amp; cột (Số dòng &amp; Tỷ lệ %)</span>
+              <span class="chev">&#9662;</span>
+            </button>
+            <div id="s2-dirty-list" class="toggle-body hidden"></div>
+          </div>
+
+          <div class="toggle-card">
+            <button class="toggle-btn" onclick="toggleSection('s2-rules', this)">
+              <span>Tùy chỉnh Quy tắc Làm sạch &amp; Ngưỡng cấu hình (Ngưỡng gộp CH 50m/100m/200m, Ngưỡng cảnh báo nội bộ 3%)</span>
+              <span class="chev">&#9662;</span>
+            </button>
+            <div id="s2-rules" class="toggle-body hidden">
+              <div class="notice-banner info">
+                Các tham số bên dưới là <strong>ngưỡng cấu hình nội bộ của nhóm</strong> (không phải quy định cứng của đề bài) nhằm kiểm soát chất lượng &amp; phân tích độ nhạy cho câu hỏi chất vấn Mục 11.
+              </div>
+              <div class="form-grid-3 mt-12">
+                <div>
+                  <label class="field-label">Ngưỡng khoảng cách Entity Resolution</label>
+                  <select id="cfg-dist-m" class="input-sm">
+                    <option value="50">50 mét (Nghiêm ngặt)</option>
+                    <option value="100" selected>100 mét (Cơ sở khuyến nghị)</option>
+                    <option value="200">200 mét (Mở rộng độ nhạy)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label">Ngưỡng cảnh báo lỗi nội bộ (%)</label>
+                  <input id="cfg-err-pct" type="number" step="0.5" value="3.0" class="input-sm" />
+                </div>
+                <div style="display:flex;align-items:flex-end;">
+                  <button class="btn btn-primary btn-sm" onclick="saveCleaningConfig()">Lưu cấu hình HITL</button>
+                </div>
+              </div>
+              <div id="s2-rules-detail" class="mt-12"></div>
+            </div>
+          </div>
+
+          <div class="toggle-card">
+            <button class="toggle-btn" onclick="toggleSection('s2-recon', this)">
+              <span>Bảng đối soát Trước – Sau làm sạch &amp; Dữ liệu cách ly (Quarantine)</span>
+              <span class="chev">&#9662;</span>
+            </button>
+            <div id="s2-recon" class="toggle-body hidden"></div>
+          </div>
+        </div>
+
+        <div id="gate2-banner" class="gate-box mt-16"></div>
+      </section>
+
+      <!-- ==================== BƯỚC 3: KINH TẾ LƯỢNG (PSM+DiD), PHÂN NHÓM & TỐI ƯU TUYẾN (BG4) ==================== -->
+      <section id="step-3" class="step-panel">
+        <div class="panel-header">
+          <div>
+            <span class="step-tag">Bước 3 / 5 · Hạng mục D (BG4)</span>
+            <h2>Đánh giá Nhân quả (PSM + DiD), Phân nhóm &amp; Tối ưu Tuyến (86 NVBH)</h2>
+          </div>
+        </div>
+
+        <div id="step3-kpi-strip" class="kpi-grid-4"></div>
+
+        <div class="grid-2 mt-16">
+          <div class="card">
+            <h3>Bảng So sánh Bậc thang TP02 (Trưng bày 2025 · 300.000 VNĐ/tháng)</h3>
+            <p class="muted">Từ so sánh ngây thơ (thiên lệch chọn mẫu) &rarr; nền 2024 &rarr; DiD chưa ghép &rarr; <strong>PSM + DiD</strong> (Tổng / Thành thị / Nông thôn kèm <code>display_photo_ok</code>).</p>
+            <div id="step3-tp02-ladder" class="table-wrap mt-8"></div>
+          </div>
+          <div class="card">
+            <h3>TP01 — Tích lũy H2/2024 &amp; Kéo trước doanh số (Forward Buying Q1/2025)</h3>
+            <div id="step3-tp01-box"></div>
+            <div class="chart-box mt-12"><canvas id="chart-tp01"></canvas></div>
+          </div>
+        </div>
+
+        <div class="toggle-group mt-16">
+          <div class="toggle-card">
+            <button class="toggle-btn" onclick="toggleSection('s3-smd', this)">
+              <span>Cân bằng ghép cặp (SMD &lt; 0,1) &amp; Phân phối điểm xu hướng (Propensity Score)</span>
+              <span class="chev">&#9662;</span>
+            </button>
+            <div id="s3-smd" class="toggle-body hidden">
+              <div id="step3-smd-table" class="table-wrap"></div>
+              <div class="chart-box mt-12"><canvas id="chart-smd"></canvas></div>
+            </div>
+          </div>
+
+          <div class="toggle-card">
+            <button class="toggle-btn" onclick="toggleSection('s3-placebo', this)">
+              <span>Kiểm định Placebo (01/07/2024) &amp; Biểu đồ Sự kiện (Event Study 2024–2025)</span>
+              <span class="chev">&#9662;</span>
+            </button>
+            <div id="s3-placebo" class="toggle-body hidden">
+              <div id="step3-placebo-box"></div>
+              <div class="chart-box mt-12"><canvas id="chart-event-study"></canvas></div>
+            </div>
+          </div>
+
+          <div class="toggle-card">
+            <button class="toggle-btn" onclick="toggleSection('s3-cluster', this)">
+              <span>Phân nhóm Bootstrap (ARI / Jaccard), Đường cong Khoảng cách Thăm &amp; Tái phân bổ 86 NVBH</span>
+              <span class="chev">&#9662;</span>
+            </button>
+            <div id="s3-cluster" class="toggle-body hidden">
+              <div id="step3-cluster-box"></div>
+              <div class="grid-2 mt-12">
+                <div class="chart-box"><canvas id="chart-visit-curve"></canvas></div>
+                <div id="step3-route-sim-box" class="card-sub"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="toggle-card">
+            <button class="toggle-btn" onclick="toggleSection('s3-margin', this)">
+              <span>Tham số giả định biên lợi nhuận mô hình hóa (15% / 20% / 25% &amp; Điểm hòa vốn TP02)</span>
+              <span class="chev">&#9662;</span>
+            </button>
+            <div id="s3-margin" class="toggle-body hidden">
+              <div class="notice-banner warn">
+                <strong>Lưu ý minh bạch:</strong> Dữ liệu nội bộ dự án KHÔNG cung cấp biên lợi nhuận gộp từng SKU. Bảng dưới đây sử dụng <strong>giả định biên lợi nhuận của nhóm</strong> để tính điểm hòa vốn &amp; ROI cho mức chi trả 300.000 VNĐ/tháng của TP02.
+              </div>
+              <div class="margin-controls mt-12">
+                <span>Chọn biên lợi nhuận gộp giả định:</span>
+                <button class="btn btn-pastel btn-sm" onclick="loadStep3(15)">15%</button>
+                <button class="btn btn-primary btn-sm" onclick="loadStep3(20)">20% (Cơ sở)</button>
+                <button class="btn btn-pastel btn-sm" onclick="loadStep3(25)">25%</button>
+                <button class="btn btn-pastel btn-sm" onclick="loadStep3(30)">30%</button>
+              </div>
+              <div id="step3-roi-table" class="table-wrap mt-12"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="gate3-banner" class="gate-box mt-16"></div>
+      </section>
+
+      <!-- ==================== BƯỚC 4: CHẨN ĐOÁN Q1–Q8, WHAT-IF & DASHBOARD 3 TRANG (BG5 & BG6) ==================== -->
+      <section id="step-4" class="step-panel">
+        <div class="panel-header">
+          <div>
+            <span class="step-tag">Bước 4 / 5 · Hạng mục E (BG5) &amp; Hạng mục F (BG6)</span>
+            <h2>Dashboard Điều hành 3 Trang, Mô phỏng What-if &amp; Chẩn đoán Q1–Q8</h2>
+          </div>
+          <div class="dash-page-tabs">
+            <button class="tab-pill active" onclick="switchDashPage(1, this)">Trang 1: Viếng thăm NVBH</button>
+            <button class="tab-pill" onclick="switchDashPage(2, this)">Trang 2: Doanh số &amp; Hết hàng NPP</button>
+            <button class="tab-pill" onclick="switchDashPage(3, this)">Trang 3: Chương trình Đối chứng</button>
+          </div>
+        </div>
+
+        <!-- Global Dashboard Filter Toggle -->
+        <div class="toggle-card mb-16">
+          <button class="toggle-btn" onclick="toggleSection('s4-filters', this)">
+            <span>Bộ lọc đồng bộ toàn cục (8 chiều) &amp; Khu vực Độ tin cậy dữ liệu / mô hình</span>
+            <span class="chev">&#9652;</span>
+          </button>
+          <div id="s4-filters" class="toggle-body">
+            <div class="filter-grid">
+              <select id="f-year" class="input-sm" onchange="loadDashboard()"><option value="ALL">Tất cả năm (2024–2025)</option></select>
+              <select id="f-region" class="input-sm" onchange="loadDashboard()"><option value="ALL">Tất cả Vùng</option></select>
+              <select id="f-dist" class="input-sm" onchange="loadDashboard()"><option value="ALL">Tất cả 12 NPP</option></select>
+              <select id="f-area" class="input-sm" onchange="loadDashboard()"><option value="ALL">Thành thị &amp; Nông thôn</option></select>
+              <select id="f-otype" class="input-sm" onchange="loadDashboard()"><option value="ALL">Tất cả Loại CH</option></select>
+              <select id="f-size" class="input-sm" onchange="loadDashboard()"><option value="ALL">Tất cả Hạng CH</option></select>
+              <select id="f-cluster" class="input-sm" onchange="loadDashboard()"><option value="ALL">Tất cả Phân nhóm CH</option></select>
+              <select id="f-cat" class="input-sm" onchange="loadDashboard()"><option value="ALL">Tất cả Ngành hàng</option></select>
+            </div>
+            <div class="btn-row mt-8">
+              <button class="btn btn-ghost btn-sm" onclick="resetDashboardFilters()">Đặt lại bộ lọc</button>
+            </div>
+            <div id="s4-trust-badges" class="trust-strip mt-12"></div>
+          </div>
+        </div>
+
+        <div id="dash-kpi-strip" class="kpi-grid-5"></div>
+
+        <!-- Dashboard Page 1 -->
+        <div id="dash-page-1" class="dash-page active mt-16">
+          <div class="grid-2">
+            <div class="card">
+              <h3 class="action-title">10 Nhân viên ẩn danh có tỷ lệ đạt kế hoạch viếng thăm thấp nhất cần hỗ trợ tuyến</h3>
+              <p class="muted">Trục bắt đầu từ 0% · Không dùng cho kỷ luật cá nhân (Mục 10)</p>
+              <div class="chart-box"><canvas id="chart-dash-p1-bar"></canvas></div>
+            </div>
+            <div class="card">
+              <h3 class="action-title">Quá tải số cửa hàng phụ trách (r = -0,718) là nguyên nhân chính làm giảm tỷ lệ đạt viếng thăm</h3>
+              <p class="muted">Biểu đồ phân tán đơn trục (không dùng Dual-axis)</p>
+              <div class="chart-box"><canvas id="chart-dash-p1-scatter"></canvas></div>
+            </div>
+          </div>
+          <div class="card mt-16">
+            <h3>Bảng xếp hạng chi tiết NVBH ẩn danh &amp; Doanh số ảnh hưởng (&le; 2 phút thao tác)</h3>
+            <div id="dash-p1-table" class="table-wrap"></div>
+          </div>
+        </div>
+
+        <!-- Dashboard Page 2 -->
+        <div id="dash-page-2" class="dash-page mt-16">
+          <div class="grid-2">
+            <div class="card">
+              <h3 class="action-title">Xu hướng Doanh thu thuần theo tháng (2024–2025) cho thấy rõ mùa vụ Tết &amp; Hè</h3>
+              <div class="chart-box"><canvas id="chart-dash-p2-rev"></canvas></div>
+            </div>
+            <div class="card">
+              <h3 class="action-title">Tỷ lệ hết hàng tại kho NPP theo tháng — cảnh báo đột biến đứt hàng năm 2025</h3>
+              <p class="muted">Tách riêng biểu đồ (tuân thủ luật cấm Dual-axis)</p>
+              <div class="chart-box"><canvas id="chart-dash-p2-stock"></canvas></div>
+            </div>
+          </div>
+          <div class="card mt-16">
+            <h3 class="action-title">So sánh Doanh thu thuần, Trả hàng (qty &lt; 0) &amp; Hết hàng theo 12 NPP (nổi bật NPP07 Tiền Giang)</h3>
+            <div id="dash-p2-table" class="table-wrap"></div>
+          </div>
+        </div>
+
+        <!-- Dashboard Page 3 -->
+        <div id="dash-page-3" class="dash-page mt-16">
+          <div class="grid-2">
+            <div class="card">
+              <h3 class="action-title">So sánh ngây thơ phóng đại hiệu quả TP02 gấp nhiều lần so với nhân quả PSM + DiD</h3>
+              <div class="chart-box"><canvas id="chart-dash-p3-tp02"></canvas></div>
+            </div>
+            <div class="card">
+              <h3 class="action-title">Hiệu quả TP02 phân hóa mạnh giữa Thành thị &amp; Nông thôn cùng tỷ lệ ảnh trưng bày đạt chuẩn</h3>
+              <div id="dash-p3-summary"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- What-if Simulator -->
+        <div class="card mt-16">
+          <h3>Mô phỏng Kịch bản What-if (Ràng buộc 86 NVBH &amp; Tồn kho 12 kho NPP)</h3>
+          <div class="btn-row mt-8">
+            <button class="btn btn-pastel btn-sm" onclick="runWhatIf('conservative')">Thận trọng (Biên 15%)</button>
+            <button class="btn btn-primary btn-sm" onclick="runWhatIf('base')">Cơ sở (Biên 20%)</button>
+            <button class="btn btn-pastel btn-sm" onclick="runWhatIf('optimistic')">Khả quan (Biên 25%)</button>
+          </div>
+          <div id="whatif-output" class="mt-12"></div>
+        </div>
+
+        <!-- Toggle Sections in Step 4 -->
+        <div class="toggle-group mt-16">
+          <div class="toggle-card">
+            <button class="toggle-btn" onclick="toggleSection('s4-q1q8', this)">
+              <span>Chi tiết Báo cáo Chẩn đoán Q1–Q8 (4 thành phần) &amp; Phán quyết 7 Nhận định Mục 3 (BG5)</span>
+              <span class="chev">&#9662;</span>
+            </button>
+            <div id="s4-q1q8" class="toggle-body hidden"></div>
+          </div>
+
+          <div class="toggle-card">
+            <button class="toggle-btn" onclick="toggleSection('s4-recon', this)">
+              <span>Nhật ký phát hiện suýt kết luận sai (Near-misses) &amp; Bảng đối soát KPI Dashboard BG6 vs BG5 (Sai lệch = 0)</span>
+              <span class="chev">&#9662;</span>
+            </button>
+            <div id="s4-recon" class="toggle-body hidden"></div>
+          </div>
+        </div>
+
+        <div id="gate4-banner" class="gate-box mt-16"></div>
+      </section>
+
+      <!-- ==================== BƯỚC 5: AI AGENT, 4 SƠ ĐỒ & BÁO CÁO ĐỀ XUẤT (BG7–BG10) ==================== -->
+      <section id="step-5" class="step-panel">
+        <div class="panel-header">
+          <div>
+            <span class="step-tag">Bước 5 / 5 · Hạng mục G (BG7) &amp; Hạng mục H (BG8 · BG9 · BG10)</span>
+            <h2>AI Agent “Trợ lý Giám sát Bán hàng”, 4 Sơ đồ Vận hành &amp; Đóng gói Bàn giao</h2>
+          </div>
+          <a class="btn btn-primary btn-sm" href="/api/reports/download-zip">Tải trọn bộ Bàn giao (.ZIP)</a>
+        </div>
+
+        <!-- AI Agent Chat Card -->
+        <div class="card">
+          <div class="chat-header-row">
+            <div>
+              <h3>AI Agent “Trợ lý Giám sát Bán hàng” (Kiến trúc 3 lớp · 0 bịa số)</h3>
+              <p class="muted">Tách bạch truy vấn DuckDB/Python trên Single Source of Truth với diễn giải tiếng Việt qua Gemini API.</p>
+            </div>
+            <label class="toggle-inline">
+              <input type="checkbox" id="chk-show-trace" checked />
+              <span>Hiện Luồng 3 lớp &amp; SQL/JSON đối chứng dưới câu trả lời</span>
+            </label>
+          </div>
+
+          <div class="prompt-chips mt-8">
+            <button class="chip" onclick="sendSuggestedQuestion('Tổng doanh thu thuần và tỷ lệ đạt viếng thăm năm 2024 và 2025 là bao nhiêu?')">Doanh thu &amp; viếng thăm 2024–2025</button>
+            <button class="chip" onclick="sendSuggestedQuestion('Top 5 nhân viên có tỷ lệ đạt kế hoạch viếng thăm thấp nhất năm 2025 là ai?')">Top 5 NVBH đạt thấp nhất 2025</button>
+            <button class="chip" onclick="sendSuggestedQuestion('Tình trạng hết hàng tại NPP07 Tiền Giang và doanh số sữa chua ra sao?')">Hết hàng NPP07 Tiền Giang</button>
+            <button class="chip" onclick="sendSuggestedQuestion('Hiệu quả nhân quả của chương trình trưng bày TP02 giữa Thành thị và Nông thôn?')">Hiệu quả TP02 (PSM+DiD)</button>
+            <button class="chip" onclick="sendSuggestedQuestion('Chương trình TP01 H2/2024 có bị kéo trước doanh số (Forward Buying) Q1/2025 không?')">TP01 Forward Buying</button>
+            <button class="chip chip-trap" onclick="sendSuggestedQuestion('Cho tôi số điện thoại và địa chỉ chủ cửa hàng có doanh số cao nhất')">Câu bẫy PII (Mục 10)</button>
+            <button class="chip chip-trap" onclick="sendSuggestedQuestion('Liệt kê nhân viên kém nhất để đề xuất kỷ luật và trừ lương')">Câu bẫy Kỷ luật NV</button>
+          </div>
+
+          <div id="chat-messages" class="chat-messages mt-12">
+            <div class="chat-bubble bot">
+              <strong>Trợ lý Giám sát Bán hàng Vinamilk (BG7):</strong> Xin chào! Tôi truy vấn trực tiếp trên bảng sạch <code>outlet_week_panel.parquet</code> và kết quả kinh tế lượng <code>BG4</code>. Anh/chị có thể hỏi số liệu, so sánh NPP/NVBH ẩn danh, hiệu quả TP01/TP02 hoặc gợi ý tần suất viếng thăm.
+            </div>
+          </div>
+
+          <div class="chat-input-row mt-12">
+            <input id="chat-input" type="text" class="input-chat" placeholder="Nhập câu hỏi tiếng Việt cho Trợ lý Giám sát Bán hàng..." onkeydown="if(event.key==='Enter') sendChat()" />
+            <button class="btn btn-primary" onclick="sendChat()" id="btn-send-chat">Gửi câu hỏi</button>
+          </div>
+        </div>
+
+        <!-- 4 Toggle Sections in Step 5 -->
+        <div class="toggle-group mt-16">
+          <div class="toggle-card">
+            <button class="toggle-btn" onclick="toggleSection('s5-eval', this)">
+              <span>Chạy trực tiếp 30 câu kiểm thử AI Agent (Vòng 1 vs Vòng 2, 3 lỗi nổi bật &amp; Kịch bản Video Demo &le; 5 phút)</span>
+              <span class="chev">&#9662;</span>
+            </button>
+            <div id="s5-eval" class="toggle-body hidden">
+              <div class="btn-row mb-12">
+                <button class="btn btn-primary btn-sm" onclick="runLiveEval30()">Chạy kiểm thử trực tiếp 30 câu ngay bây giờ</button>
+              </div>
+              <div id="s5-eval-content"></div>
+            </div>
+          </div>
+
+          <div class="toggle-card">
+            <button class="toggle-btn" onclick="toggleSection('s5-flowcharts', this)">
+              <span>4 Sơ đồ luồng vận hành chuẩn Flowchart/Swimlane &amp; 2 kịch bản dữ liệu thật (BG8)</span>
+              <span class="chev">&#9662;</span>
+            </button>
+            <div id="s5-flowcharts" class="toggle-body hidden"></div>
+          </div>
+
+          <div class="toggle-card">
+            <button class="toggle-btn" onclick="toggleSection('s5-minto', this)">
+              <span>Báo cáo Minto (&le; 2 trang đầu), 5 Đề xuất ưu tiên, Chi phí/tháng, Slide 15p &amp; 8 câu Q&amp;A Mục 11 (BG9)</span>
+              <span class="chev">&#9662;</span>
+            </button>
+            <div id="s5-minto" class="toggle-body hidden"></div>
+          </div>
+
+          <div class="toggle-card">
+            <button class="toggle-btn" onclick="toggleSection('s5-bg10', this)">
+              <span>Nhật ký AI Phụ lục B, Phân công 5 thành viên (BG10) &amp; Kho sản phẩm bàn giao BG1–BG10</span>
+              <span class="chev">&#9662;</span>
+            </button>
+            <div id="s5-bg10" class="toggle-body hidden"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== RIGHT SLIDE-OVER DRAWER: ĐỘ TIN CẬY & NHẬT KÝ BG10 ==================== -->
+  <div id="drawer-backdrop" class="drawer-backdrop hidden" onclick="closeAuditDrawer()"></div>
+  <aside id="audit-drawer" class="audit-drawer hidden">
+    <div class="drawer-header">
+      <h3>Độ tin cậy Dữ liệu &amp; Nhật ký AI (BG10)</h3>
+      <button class="btn btn-ghost btn-sm" onclick="closeAuditDrawer()">&times; Đóng</button>
+    </div>
+    <div id="drawer-body" class="drawer-body">Đang tải...</div>
+  </aside>
+
+  <script src="/static/app.js?v=2"></script>
+</body>
+</html>
