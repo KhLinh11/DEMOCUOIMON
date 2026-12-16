@@ -58,9 +58,24 @@ def serve_root_css():
     return FileResponse(str(STATIC_DIR / "styles.css"), media_type="text/css")
 
 
+@app.get("/zip_builder.js")
+def serve_zip_builder_js():
+    return FileResponse(str(STATIC_DIR / "zip_builder.js"), media_type="application/javascript")
+
+
 @app.get("/static_engine.js")
 def serve_static_engine_js():
     return FileResponse(str(STATIC_DIR / "static_engine.js"), media_type="application/javascript")
+
+
+@app.get("/dashboard_f.js")
+def serve_dashboard_f_js():
+    return FileResponse(str(STATIC_DIR / "dashboard_f.js"), media_type="application/javascript")
+
+
+@app.get("/step457_modules.js")
+def serve_step457_modules_js():
+    return FileResponse(str(STATIC_DIR / "step457_modules.js"), media_type="application/javascript")
 
 
 @app.get("/app.js")
