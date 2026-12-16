@@ -108,8 +108,18 @@ def main():
         },
     }
 
+    def _sanitize_nan(obj):
+        import math
+        if isinstance(obj, float):
+            return None if (math.isnan(obj) or math.isinf(obj)) else obj
+        if isinstance(obj, dict):
+            return {k: _sanitize_nan(v) for k, v in obj.items()}
+        if isinstance(obj, list):
+            return [_sanitize_nan(v) for v in obj]
+        return obj
+
     out_json = STATIC_DATA_DIR / "vercel_bundle.json"
-    out_json.write_text(json.dumps(bundle, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    out_json.write_text(json.dumps(_sanitize_nan(bundle), ensure_ascii=False, allow_nan=False, separators=(",", ":")), encoding="utf-8")
 
     # Copy ZIP deliverable into static/data/ so download works on Vercel too
     zip_src = DIR_OUTPUTS / "VNM_GT_DA_07_Full_Deliverables_BG1_BG10.zip"

@@ -58,6 +58,11 @@ def serve_root_css():
     return FileResponse(str(STATIC_DIR / "styles.css"), media_type="text/css")
 
 
+@app.get("/static_engine.js")
+def serve_static_engine_js():
+    return FileResponse(str(STATIC_DIR / "static_engine.js"), media_type="application/javascript")
+
+
 @app.get("/app.js")
 def serve_root_js():
     return FileResponse(str(STATIC_DIR / "app.js"), media_type="application/javascript")

@@ -38,12 +38,18 @@ function showToast(msg) {
 }
 
 async function apiGet(url) {
+  if (window.DecisionStaticEngine && await window.DecisionStaticEngine.ensureMode()) {
+    return window.DecisionStaticEngine.request('GET', url, null);
+  }
   const r = await fetch(url);
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(data.detail || `HTTP ${r.status}`);
   return data;
 }
 async function apiPost(url, body) {
+  if (window.DecisionStaticEngine && await window.DecisionStaticEngine.ensureMode()) {
+    return window.DecisionStaticEngine.request('POST', url, body);
+  }
   const r = await fetch(url, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -207,11 +213,16 @@ async function handleFileUpload(files) {
   prog.textContent = `Đang tải lên và phân tích ${files.length} tệp...`;
   clearAllDatasetViews();
   try {
-    const fd = new FormData();
-    for (const f of files) fd.append('files', f);
-    const r = await fetch('/api/step1/upload', { method: 'POST', body: fd });
-    const data = await r.json();
-    if (!r.ok) throw new Error(data.detail || 'Lỗi tải tệp');
+    let data;
+    if (window.DecisionStaticEngine && await window.DecisionStaticEngine.ensureMode()) {
+      data = await window.DecisionStaticEngine.upload(files);
+    } else {
+      const fd = new FormData();
+      for (const f of files) fd.append('files', f);
+      const r = await fetch('/api/step1/upload', { method: 'POST', body: fd });
+      data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(data.detail || 'Lỗi tải tệp');
+    }
     currentSessionId = data.session_id;
     currentCaseLabel = data.case_label;
     isPresetVnm = false;
@@ -483,6 +494,10 @@ function downloadPlotlyPng(divId, filename) {
   if (el && el.data) Plotly.downloadImage(el, { format: 'png', width: 1200, height: 650, filename });
 }
 function exportChartCsv() {
+  if (window.DecisionStaticEngine && window.DecisionStaticEngine.isStaticMode()) {
+    window.DecisionStaticEngine.exportFile('chart-csv');
+    return;
+  }
   window.location.href = `/api/export/chart-csv?session_id=${encodeURIComponent(currentSessionId)}`;
 }
 
@@ -717,6 +732,10 @@ async function sendChat() {
 }
 
 function exportFile(kind) {
+  if (window.DecisionStaticEngine && window.DecisionStaticEngine.isStaticMode()) {
+    window.DecisionStaticEngine.exportFile(kind);
+    return;
+  }
   window.location.href = `/api/export/${kind}?session_id=${encodeURIComponent(currentSessionId)}`;
 }
 
