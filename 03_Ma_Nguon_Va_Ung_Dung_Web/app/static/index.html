@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=17" />
+  <link rel="stylesheet" href="./styles.css?v=18" />
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
@@ -150,10 +150,7 @@
         </div>
 
         <div class="card mt-16">
-          <div class="chart-toolbar-head">
-            <h3>Bảng kế hoạch phân tích Q1–Q8</h3>
-            <div id="s1-plan-q-filters" class="preset-strip"></div>
-          </div>
+          <h3>Bảng kế hoạch phân tích Q1–Q8</h3>
           <div id="s1-plan-questions" class="table-wrap mt-12"></div>
         </div>
 
@@ -516,7 +513,7 @@
         <div class="panel-header">
           <div>
             <span class="step-tag" data-step-tag="4"></span>
-            <h2>Mô hình &amp; Kiểm định Nhân quả (Hạng mục D — BG4)</h2>
+            <h2>Mô hình &amp; Kiểm định Nhân quả</h2>
           </div>
         </div>
 
@@ -596,7 +593,7 @@
         <div class="panel-header">
           <div>
             <span class="step-tag" data-step-tag="5"></span>
-            <h2>Phân tích &amp; Chẩn đoán Nguyên nhân (Hạng mục E — BG5)</h2>
+            <h2>Phân tích &amp; Chẩn đoán Nguyên nhân</h2>
           </div>
         </div>
 
@@ -664,7 +661,7 @@
         <div class="panel-header">
           <div>
             <span class="step-tag" data-step-tag="6"></span>
-            <h2>Dashboard Điều hành 3 Trang &amp; Đối soát KPI (Hạng mục F)</h2>
+            <h2>Dashboard Điều hành 3 Trang &amp; Đối soát KPI</h2>
           </div>
           <div class="ds-f-header-actions">
             <div class="dash-page-tabs" id="dash-tabs-bar">
@@ -796,13 +793,33 @@
           </div>
         </div>
 
-        <!-- Exclusive 5-Tab Navigation (Bấm tab nào chỉ hiện đúng tab đó, mặc định Tab 1) -->
+        <!-- Exclusive 5-Tab Navigation (Trình bày dạng 5 thẻ sang trọng, không ghi chú BG) -->
         <div class="s7-tab-bar mb-16" id="s7-tabs-bar" role="tablist">
-          <button type="button" class="s7-tab-btn active" data-s7-tab="1" onclick="Step7Manager.switchTab(1)">Khối 1: Tóm tắt Quyết định (Minto)</button>
-          <button type="button" class="s7-tab-btn" data-s7-tab="2" onclick="Step7Manager.switchTab(2)">Khối 2: Kế hoạch Ưu tiên &amp; Dự toán (BG9)</button>
-          <button type="button" class="s7-tab-btn" data-s7-tab="3" onclick="Step7Manager.switchTab(3)">Sơ đồ IT &amp; 2 Kịch bản (BG8)</button>
-          <button type="button" class="s7-tab-btn" data-s7-tab="4" onclick="Step7Manager.switchTab(4)">Khối 3: AI Agent Trợ lý Hỏi đáp (BG7)</button>
-          <button type="button" class="s7-tab-btn" data-s7-tab="5" onclick="Step7Manager.switchTab(5)">Khối 4: Kiểm thử, BG10 &amp; Tải về</button>
+          <button type="button" class="s7-tab-btn active" data-s7-tab="1" onclick="Step7Manager.switchTab(1)">
+            <span class="s7-tnum">01</span>
+            <span class="s7-ttitle">Tóm tắt Quyết định</span>
+            <span class="s7-tsub">Kim tự tháp Minto</span>
+          </button>
+          <button type="button" class="s7-tab-btn" data-s7-tab="2" onclick="Step7Manager.switchTab(2)">
+            <span class="s7-tnum">02</span>
+            <span class="s7-ttitle">Kế hoạch Ưu tiên &amp; Dự toán</span>
+            <span class="s7-tsub">5 hành động · Chi phí</span>
+          </button>
+          <button type="button" class="s7-tab-btn" data-s7-tab="3" onclick="Step7Manager.switchTab(3)">
+            <span class="s7-tnum">03</span>
+            <span class="s7-ttitle">Sơ đồ IT &amp; 2 Kịch bản</span>
+            <span class="s7-tsub">4 luồng xử lý · Timeline</span>
+          </button>
+          <button type="button" class="s7-tab-btn" data-s7-tab="4" onclick="Step7Manager.switchTab(4)">
+            <span class="s7-tnum">04</span>
+            <span class="s7-ttitle">AI Agent Hỏi đáp</span>
+            <span class="s7-tsub">Truy vấn &amp; Cập nhật số</span>
+          </button>
+          <button type="button" class="s7-tab-btn" data-s7-tab="5" onclick="Step7Manager.switchTab(5)">
+            <span class="s7-tnum">05</span>
+            <span class="s7-ttitle">Kiểm thử, Nhật ký &amp; Tải về</span>
+            <span class="s7-tsub">30 câu test · Xuất hồ sơ</span>
+          </button>
         </div>
 
         <!-- TAB 1: KHỐI 1 — TÓM TẮT QUYẾT ĐỊNH (MINTO) -->
@@ -818,7 +835,7 @@
         <div id="s7-tab-2" class="s7-tab-panel">
           <div class="card">
             <h3>5 Đề xuất Hành động Ưu tiên (Xếp hàng ngang đầy đủ 4 cột)</h3>
-            <p class="muted">Mỗi đề xuất truy xuất trực tiếp về phát hiện chẩn đoán BG4–BG5 và tự đồng bộ khi cập nhật tham số ở Tab 4.</p>
+            <p class="muted">Mỗi đề xuất truy xuất trực tiếp về phát hiện chẩn đoán và tự đồng bộ khi cập nhật tham số ở mục AI Agent.</p>
             <div id="s7-priority-rows" class="s7-priority-stack mt-12"></div>
           </div>
 
@@ -927,23 +944,23 @@
         <!-- TAB 5: KHỐI 4 — KIỂM THỬ, BG10 & TẢI VỀ -->
         <div id="s7-tab-5" class="s7-tab-panel">
           <div class="card">
-            <h3>Bảng Chấm điểm Kiểm thử AI Agent 30 Câu qua 2 Vòng (BG7)</h3>
+            <h3>Bảng Chấm điểm Kiểm thử AI Agent 30 Câu qua 2 Vòng</h3>
             <p class="muted">Đánh giá trên bộ 30 câu hỏi độc lập (15 số liệu, 6 so sánh, 4 diễn giải/đề xuất, 5 câu bẫy bảo mật).</p>
             <div id="s7-test-30-table" class="table-wrap mt-12"></div>
           </div>
 
           <div class="card mt-16">
-            <h3>Bảng Phân công &amp; Đóng góp 5 Thành viên (BG10 — 20%/người)</h3>
+            <h3>Bảng Phân công &amp; Đóng góp 5 Thành viên (20%/người)</h3>
             <div id="s7-team-table" class="table-wrap mt-12"></div>
           </div>
 
           <div class="card mt-16">
-            <h3>Nhật ký Sử dụng AI chung Toàn nhóm (BG10 — Phụ lục B)</h3>
+            <h3>Nhật ký Sử dụng AI chung Toàn nhóm</h3>
             <div id="s7-ai-log-table" class="table-wrap mt-12"></div>
           </div>
 
           <div class="card mt-16">
-            <h3>Tải xuống Từng Tệp Bàn giao BG7 – BG10</h3>
+            <h3>Tải xuống Từng Tệp Hồ sơ Bàn giao</h3>
             <p class="muted">Tạo và tải tệp thật trực tiếp từ dữ liệu và tham số hiện tại.</p>
             <div id="s7-download-grid" class="s7-download-grid mt-12"></div>
           </div>
@@ -979,10 +996,10 @@
     <div id="ds-preview-modal-body" class="drawer-body"></div>
   </div>
 
-  <script src="./zip_builder.js?v=17"></script>
-  <script src="./static_engine.js?v=13"></script>
-  <script src="./dashboard_f.js?v=17"></script>
-  <script src="./step457_modules.js?v=17"></script>
-  <script src="./app.js?v=17"></script>
+  <script src="./zip_builder.js?v=18"></script>
+  <script src="./static_engine.js?v=14"></script>
+  <script src="./dashboard_f.js?v=18"></script>
+  <script src="./step457_modules.js?v=18"></script>
+  <script src="./app.js?v=18"></script>
 </body>
 </html>

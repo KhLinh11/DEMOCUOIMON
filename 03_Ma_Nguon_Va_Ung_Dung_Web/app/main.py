@@ -528,8 +528,8 @@ def _run_session_dashboard_query(ctx: Dict[str, Any], filters: Dict[str, Any]) -
                 params,
             ).fetchall()
             page1_reps = [{"rep_id": r[0], "distributor_id": r[1], "province": r[2], "territory_type": r[3], "outlets_cnt": int(r[4] or 0), "planned_visits": round(float(r[5] or 0), 1), "actual_visits": int(r[6] or 0), "compliance_pct": float(r[7] or 0), "net_revenue_vnd": round(float(r[8] or 0), 0)} for r in rep_rows]
-            m_rows = con.execute(f"SELECT strftime(week_start, '%Y-%m'), SUM(net_revenue_vnd), SUM(return_vnd), ROUND(100.0*AVG(stockout_rate),2) FROM '{pq}' WHERE {where_sql} GROUP BY 1 ORDER BY 1", params).fetchall()
-            page2_monthly = [{"ym": r[0], "net_revenue_vnd": round(float(r[1] or 0), 0), "return_vnd": round(float(r[2] or 0), 0), "stockout_pct": float(r[3] or 0)} for r in m_rows]
+            m_rows = con.execute(f"SELECT strftime(week_start, '%Y-%m'), SUM(net_revenue_vnd), SUM(return_vnd), ROUND(100.0*AVG(stockout_rate),2), SUM(expected_visits), SUM(actual_visits) FROM '{pq}' WHERE {where_sql} GROUP BY 1 ORDER BY 1", params).fetchall()
+            page2_monthly = [{"ym": r[0], "net_revenue_vnd": round(float(r[1] or 0), 0), "return_vnd": round(float(r[2] or 0), 0), "stockout_pct": float(r[3] or 0), "planned_visits": round(float(r[4] or 0), 0), "actual_visits": int(r[5] or 0)} for r in m_rows]
             d_rows = con.execute(f"SELECT p.distributor_id, MAX(d.distributor_name), MAX(p.province), MAX(p.region), SUM(p.net_revenue_vnd), SUM(p.return_vnd), ROUND(100.0*AVG(p.stockout_rate),2), ROUND(100.0*SUM(p.actual_visits)/NULLIF(SUM(p.expected_visits),0),2), SUM(p.orders_count) FROM '{pq}' p LEFT JOIN '{dist_p}' d ON p.distributor_id=d.distributor_id WHERE {where_sql_p} GROUP BY 1 ORDER BY 5 DESC", params).fetchall()
             page2_dists = [{"distributor_id": r[0], "distributor_name": r[1], "province": r[2], "region": _norm_region_ui(r[3]), "net_revenue_vnd": round(float(r[4] or 0), 0), "return_vnd": round(float(r[5] or 0), 0), "stockout_pct": float(r[6] or 0), "compliance_pct": float(r[7] or 0), "orders_count": int(r[8] or 0)} for r in d_rows]
 

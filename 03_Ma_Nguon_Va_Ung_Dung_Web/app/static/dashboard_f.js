@@ -195,8 +195,19 @@
     document.getElementById('ds-preview-modal')?.classList.add('hidden');
   }
 
+  let plotRev = 0;
+
   function renderPages(d) {
-    const layoutBase = { template: 'plotly_white', font: { family: 'Be Vietnam Pro, sans-serif', size: 12 }, margin: { l: 68, r: 20, t: 28, b: 44 }, paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(255,255,255,0.75)', height: 340 };
+    plotRev += 1;
+    const f = state.pageFilters[state.activePage] || {};
+    const fTags = [];
+    if (f.year) fTags.push(`Năm ${f.year}`);
+    if (f.region) fTags.push(f.region);
+    if (f.distributor_id) fTags.push(f.distributor_id);
+    if (f.area_type) fTags.push(f.area_type);
+    if (f.size_class) fTags.push(`Hạng ${f.size_class}`);
+    const scopeSuffix = fTags.length ? ` — ${fTags.join(' · ')}` : ' — Toàn kỳ (2024–2025)';
+    const layoutBase = { template: 'plotly_white', datarevision: plotRev, font: { family: 'Be Vietnam Pro, sans-serif', size: 12 }, margin: { l: 68, r: 24, t: 28, b: 48 }, paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(255,255,255,0.78)', height: 350 };
     const eb = document.getElementById('dash-empty-banner');
     if (eb) {
       if (d.empty_match) { eb.textContent = 'Không có dữ liệu khớp bộ lọc trang này — bấm "Đặt lại bộ lọc" để khôi phục.'; eb.classList.remove('hidden'); }
@@ -214,6 +225,7 @@
 
       // PAGE 1
       const reps = d.page1_reps || [];
+      const ms = d.page2_monthly || [], dists = d.page2_distributors || [];
       const lowest = reps[0];
       const spot = document.getElementById('p1-lowest-spotlight');
       if (spot) {
@@ -222,9 +234,9 @@
           const estLoss = Math.round(miss * (lowest.actual_visits > 0 ? lowest.net_revenue_vnd / lowest.actual_visits : 0) * 0.396);
           spot.innerHTML = `
             <div>
-              <span class="badge badge-red">Cảnh báo Quá tải Tuyến (Nhận diện nhanh &le; 2 phút)</span>
-              <div style="margin-top:6px;font-size:0.95rem;">
-                NVBH đạt thấp nhất trong phạm vi lọc: <strong><code>${esc(lowest.rep_id)}</code></strong> (${esc(lowest.distributor_id)} · ${esc(lowest.province)}) — Đạt <strong>${fmtPct(lowest.compliance_pct, 2)}</strong> (${fmtNum(lowest.outlets_cnt)} cửa hàng · thiếu ${fmtNum(miss)} lượt thăm · ảnh hưởng ước tính <strong>${fmtVnd(estLoss)}</strong>).
+              <span class="badge badge-red">Cảnh báo Quá tải Tuyến (${esc(fTags.length ? fTags.join(' · ') : '2024–2025')})</span>
+              <div style="margin-top:6px;font-size:0.94rem;">
+                NVBH đạt thấp nhất: <strong><code>${esc(lowest.rep_id)}</code></strong> (${esc(lowest.distributor_id)} · ${esc(lowest.province)}) — Đạt <strong>${fmtPct(lowest.compliance_pct, 2)}</strong> (${fmtNum(lowest.actual_visits)}/${fmtNum(lowest.planned_visits)} lượt · ảnh hưởng ước tính <strong>${fmtVnd(estLoss)}</strong>).
               </div>
             </div>
             <div class="btn-row">
@@ -237,52 +249,107 @@
       }
 
       const low12 = reps.slice(0, 12).reverse();
-      Plotly.react('p1-chart-a', [{ type: 'bar', orientation: 'h', y: low12.map((r) => `${r.rep_id} (${r.distributor_id})`), x: low12.map((r) => r.compliance_pct), marker: { color: low12.map((r) => r.compliance_pct < 70 ? '#dc2626' : '#004C97') } }], { ...layoutBase, xaxis: { rangemode: 'tozero', title: 'Tỷ lệ đạt kế hoạch (%)' } }, { responsive: true, displayModeBar: false });
-      const top10Plan = reps.slice(0, 10);
-      Plotly.react('p1-chart-b', [
-        { type: 'bar', name: 'Kế hoạch', x: top10Plan.map((r) => r.rep_id), y: top10Plan.map((r) => r.planned_visits), marker: { color: '#94a3b8' } },
-        { type: 'bar', name: 'Thực tế', x: top10Plan.map((r) => r.rep_id), y: top10Plan.map((r) => r.actual_visits), marker: { color: '#2563eb' } },
-      ], { ...layoutBase, barmode: 'group', yaxis: { rangemode: 'tozero', title: 'Số lượt thăm' } }, { responsive: true, displayModeBar: false });
+      document.getElementById('p1-title-a').textContent = `Tỷ lệ đạt kế hoạch viếng thăm theo nhân viên${scopeSuffix}`;
+      Plotly.newPlot('p1-chart-a', [{
+        type: 'bar', orientation: 'h',
+        y: low12.map((r) => `${r.rep_id} (${r.distributor_id})`),
+        x: low12.map((r) => r.compliance_pct),
+        text: low12.map((r) => `${r.compliance_pct.toFixed(1)}% (${fmtNum(r.actual_visits)})`),
+        textposition: 'outside',
+        cliponaxis: false,
+        marker: { color: low12.map((r) => r.compliance_pct < 70 ? '#dc2626' : '#004C97') },
+      }], { ...layoutBase, margin: { l: 118, r: 86, t: 24, b: 44 }, xaxis: { rangemode: 'tozero', range: [0, 118], title: 'Tỷ lệ đạt kế hoạch (%)' } }, { responsive: true, displayModeBar: false });
 
+      document.getElementById('p1-title-b').textContent = `Diễn biến kế hoạch vs. thực tế theo tháng${scopeSuffix}`;
+      const hasMonthlyVisits = ms.length && ms[0].planned_visits !== undefined;
+      if (hasMonthlyVisits) {
+        Plotly.newPlot('p1-chart-b', [
+          { type: 'bar', name: 'Kế hoạch', x: ms.map((m) => m.ym), y: ms.map((m) => m.planned_visits), marker: { color: '#94a3b8' } },
+          { type: 'bar', name: 'Thực tế', x: ms.map((m) => m.ym), y: ms.map((m) => m.actual_visits), marker: { color: '#2563eb' } },
+        ], { ...layoutBase, barmode: 'group', xaxis: { type: 'category', title: `${ms.length} tháng` }, yaxis: { rangemode: 'tozero', title: 'Lượt viếng thăm' }, legend: { orientation: 'h', y: -0.24 } }, { responsive: true, displayModeBar: false });
+      } else {
+        const top10Plan = reps.slice(0, 10);
+        Plotly.newPlot('p1-chart-b', [
+          { type: 'bar', name: 'Kế hoạch', x: top10Plan.map((r) => r.rep_id), y: top10Plan.map((r) => r.planned_visits), marker: { color: '#94a3b8' } },
+          { type: 'bar', name: 'Thực tế', x: top10Plan.map((r) => r.rep_id), y: top10Plan.map((r) => r.actual_visits), marker: { color: '#2563eb' } },
+        ], { ...layoutBase, barmode: 'group', yaxis: { rangemode: 'tozero', title: 'Số lượt thăm' } }, { responsive: true, displayModeBar: false });
+      }
+
+      document.getElementById('p1-table-title').textContent = `Bảng Chi tiết Hiệu suất Viếng thăm NVBH${scopeSuffix} (${reps.length} NVBH)`;
       document.getElementById('dash-p1-table').innerHTML = reps.length
         ? `<table><thead><tr><th>Mã NV</th><th>NPP / Tỉnh</th><th>Địa bàn</th><th class="num">Số CH</th><th class="num">Kế hoạch</th><th class="num">Thực tế</th><th class="num">Đạt %</th><th class="num">Doanh thu</th><th>Chi tiết</th></tr></thead>
            <tbody>${reps.slice(0, 25).map((r) => `<tr ${r.compliance_pct < 70 ? 'class="highlight-row"' : ''}><td><code>${esc(r.rep_id)}</code></td><td>${esc(r.distributor_id)} (${esc(r.province)})</td><td>${esc(r.territory_type)}</td><td class="num">${fmtNum(r.outlets_cnt)}</td><td class="num">${fmtNum(r.planned_visits)}</td><td class="num">${fmtNum(r.actual_visits)}</td><td class="num"><strong>${fmtPct(r.compliance_pct, 1)}</strong></td><td class="num">${fmtVnd(r.net_revenue_vnd)}</td><td><button type="button" class="btn btn-ghost btn-sm" onclick="DecisionDashboardF.openPreviewModal('rep-weeks', '${esc(r.rep_id)}')">Xem tuần</button></td></tr>`).join('')}</tbody></table>`
         : '<p class="muted">Không có dữ liệu NVBH khớp bộ lọc.</p>';
 
-      document.getElementById('p1-data-trust').innerHTML = '<span class="badge badge-green">Độ tin cậy Trang 1: CAO</span><span>Weighted Ratio = SUM(Thực tế) / SUM(Kế hoạch), đã loại 100% bản ghi trùng visit_id và ẩn danh toàn bộ NVBH theo Mục 10.</span>';
+      document.getElementById('p1-data-trust').innerHTML = '<span class="badge badge-green">Độ tin cậy Trang 1: CAO</span><span>Weighted Ratio = SUM(Thực tế) / SUM(Kế hoạch), đã loại 100% bản ghi trùng và ẩn danh toàn bộ NVBH theo quy định bảo mật.</span>';
 
       // PAGE 2
-      const ms = d.page2_monthly || [], dists = d.page2_distributors || [];
-      Plotly.react('p2-chart-a', [{ type: 'scatter', mode: 'lines+markers', fill: 'tozeroy', x: ms.map((m) => m.ym), y: ms.map((m) => +(m.net_revenue_vnd / 1e9).toFixed(2)), line: { color: '#004C97', width: 2.5 }, fillcolor: 'rgba(37,99,235,0.14)' }], { ...layoutBase, yaxis: { title: 'Tỷ VNĐ', rangemode: 'tozero' } }, { responsive: true, displayModeBar: false });
-      Plotly.react('p2-chart-b', [{ type: 'bar', x: ms.map((m) => m.ym), y: ms.map((m) => m.stockout_pct), marker: { color: '#dc2626' } }], { ...layoutBase, yaxis: { title: 'Tỷ lệ hết hàng (%)', rangemode: 'tozero' } }, { responsive: true, displayModeBar: false });
+      document.getElementById('p2-title-a').textContent = `Doanh số thuần theo kỳ${scopeSuffix} (${ms.length} tháng)`;
+      Plotly.newPlot('p2-chart-a', [{
+        type: 'scatter', mode: 'lines+markers+text', fill: 'tozeroy',
+        x: ms.map((m) => m.ym),
+        y: ms.map((m) => +(m.net_revenue_vnd / 1e9).toFixed(2)),
+        text: ms.length <= 12 ? ms.map((m) => `${(m.net_revenue_vnd / 1e9).toFixed(1)}tỷ`) : undefined,
+        textposition: 'top center',
+        line: { color: '#004C97', width: 2.6 }, fillcolor: 'rgba(37,99,235,0.14)',
+      }], { ...layoutBase, xaxis: { type: 'category' }, yaxis: { title: 'Tỷ VNĐ', rangemode: 'tozero' } }, { responsive: true, displayModeBar: false });
 
+      document.getElementById('p2-title-b').textContent = `Tỷ lệ hết hàng theo kỳ${scopeSuffix} (TB: ${fmtPct(k.avg_stockout_pct, 2)})`;
+      Plotly.newPlot('p2-chart-b', [{
+        type: 'bar',
+        x: ms.map((m) => m.ym),
+        y: ms.map((m) => m.stockout_pct),
+        text: ms.length <= 12 ? ms.map((m) => `${m.stockout_pct.toFixed(1)}%`) : undefined,
+        textposition: 'outside',
+        marker: { color: '#dc2626' },
+      }], { ...layoutBase, xaxis: { type: 'category' }, yaxis: { title: 'Tỷ lệ hết hàng (%)', rangemode: 'tozero' } }, { responsive: true, displayModeBar: false });
+
+      document.getElementById('p2-table-title').textContent = `Bảng Chi tiết NPP & Tình trạng Hết hàng${scopeSuffix} (${dists.length} NPP)`;
       document.getElementById('dash-p2-table').innerHTML = dists.length
         ? `<table><thead><tr><th>NPP</th><th>Tên &amp; Tỉnh</th><th>Vùng</th><th class="num">Đơn hàng</th><th class="num">Doanh thu thuần</th><th class="num">Trả hàng (qty&lt;0)</th><th class="num">Đạt thăm %</th><th class="num">Hết hàng %</th></tr></thead>
            <tbody>${dists.map((x) => `<tr ${String(x.distributor_id).includes('07') ? 'class="highlight-row"' : ''}><td><code>${esc(x.distributor_id)}</code></td><td>${esc(x.distributor_name)} (${esc(x.province)})</td><td>${esc(x.region)}</td><td class="num">${fmtNum(x.orders_count)}</td><td class="num">${fmtVnd(x.net_revenue_vnd)}</td><td class="num">${fmtVnd(x.return_vnd)}</td><td class="num">${fmtPct(x.compliance_pct, 1)}</td><td class="num"><strong>${fmtPct(x.stockout_pct, 2)}</strong></td></tr>`).join('')}</tbody></table>`
         : '<p class="muted">Không có dữ liệu NPP khớp bộ lọc.</p>';
       document.getElementById('p2-data-trust').innerHTML = '<span class="badge badge-green">Độ tin cậy Trang 2: CAO</span><span>Hàng trả lại (qty &lt; 0) đã tách riêng; điểm nóng NPP07 Tiền Giang (Sữa chua 2025 hết hàng 28,22%, R² = 80,9%) được đánh dấu nổi bật.</span>';
 
-      // PAGE 3
+      // PAGE 3 — Responds dynamically to Year (2024 Placebo Baseline vs 2025 Post-Intervention vs Full 2024–2025)
       const tp02 = d.page3_programs?.tp02 || {};
-      const segs = [
-        { name: 'PSM+DiD Toàn hệ thống', att: tp02.psm_did_overall?.att_monthly_vnd || 979001, lo: tp02.psm_did_overall?.ci_low_vnd || 849760, hi: tp02.psm_did_overall?.ci_high_vnd || 1108243, col: '#004C97' },
-        { name: 'PSM+DiD Thành thị', att: tp02.psm_did_urban?.att_monthly_vnd || 1174635, lo: tp02.psm_did_urban?.ci_low_vnd || 1025176, hi: tp02.psm_did_urban?.ci_high_vnd || 1324094, col: '#2563eb' },
-        { name: 'PSM+DiD Nông thôn', att: tp02.psm_did_rural?.att_monthly_vnd || 181630, lo: tp02.psm_did_rural?.ci_low_vnd || -40133, hi: tp02.psm_did_rural?.ci_high_vnd || 403393, col: '#dc2626' },
-      ];
-      Plotly.react('p3-chart-a', [{
-        type: 'bar', x: segs.map((s) => s.name), y: segs.map((s) => s.att),
-        error_y: { type: 'data', array: segs.map((s) => s.hi - s.att), arrayminus: segs.map((s) => s.att - s.lo), color: '#1e1633' },
-        marker: { color: segs.map((s) => s.col) },
-      }], { ...layoutBase, yaxis: { title: 'ATT (VNĐ / CH / tháng)', rangemode: 'tozero' } }, { responsive: true, displayModeBar: false });
+      const selYear = f.year || 'ALL';
+      if (selYear === '2024') {
+        document.getElementById('p3-title-a').textContent = 'Kiểm định Giả Placebo 2024 (Giai đoạn nền trước TP02)';
+        Plotly.newPlot('p3-chart-a', [{
+          type: 'bar',
+          x: ['Placebo 01/07/2024 (ATT giả)', 'Chênh lệch nền chưa ghép (Thô)'],
+          y: [-91611, 6590000],
+          marker: { color: ['#16a34a', '#94a3b8'] },
+          text: ['-91.611 VNĐ (p = 0,2639 · NS)', '+6,59 tr VNĐ (Thiên lệch chọn mẫu)'],
+          textposition: 'outside',
+        }], { ...layoutBase, yaxis: { title: 'VNĐ / CH / tháng', zeroline: true } }, { responsive: true, displayModeBar: false });
+      } else {
+        document.getElementById('p3-title-a').textContent = `Ước tính điểm & Khoảng tin cậy 95% (TP02)${scopeSuffix}`;
+        const segs = [
+          { name: 'PSM+DiD Toàn hệ thống', att: tp02.psm_did_overall?.att_monthly_vnd || 979001, lo: tp02.psm_did_overall?.ci_low_vnd || 849760, hi: tp02.psm_did_overall?.ci_high_vnd || 1108243, col: '#004C97' },
+          { name: 'PSM+DiD Thành thị', att: tp02.psm_did_urban?.att_monthly_vnd || 1174635, lo: tp02.psm_did_urban?.ci_low_vnd || 1025176, hi: tp02.psm_did_urban?.ci_high_vnd || 1324094, col: '#2563eb' },
+          { name: 'PSM+DiD Nông thôn', att: tp02.psm_did_rural?.att_monthly_vnd || 181630, lo: tp02.psm_did_rural?.ci_low_vnd || -40133, hi: tp02.psm_did_rural?.ci_high_vnd || 403393, col: '#dc2626' },
+        ];
+        Plotly.newPlot('p3-chart-a', [{
+          type: 'bar', x: segs.map((s) => s.name), y: segs.map((s) => s.att),
+          error_y: { type: 'data', array: segs.map((s) => s.hi - s.att), arrayminus: segs.map((s) => s.att - s.lo), color: '#1e1633' },
+          marker: { color: segs.map((s) => s.col) },
+        }], { ...layoutBase, yaxis: { title: 'ATT (VNĐ / CH / tháng)', rangemode: 'tozero' } }, { responsive: true, displayModeBar: false });
+      }
 
-      // Pre vs Post trend (2024 vs 2025 matched groups)
-      const qLabels = ['Q1/2024', 'Q2/2024', 'Q3/2024', 'Q4/2024', 'Q1/2025 (Can thiệp)', 'Q2/2025', 'Q3/2025', 'Q4/2025'];
-      const treatedSeries = [10.05, 10.18, 10.22, 10.28, 11.42, 11.68, 11.74, 11.79];
-      const controlSeries = [10.35, 10.48, 10.52, 10.61, 10.85, 10.96, 11.04, 11.10];
-      Plotly.react('p3-chart-b', [
-        { type: 'scatter', mode: 'lines+markers', name: 'Nhóm Tham gia TP02 (đã ghép PSM)', x: qLabels, y: treatedSeries, line: { color: '#7c3aed', width: 2.8 } },
-        { type: 'scatter', mode: 'lines+markers', name: 'Nhóm Đối chứng (đã ghép PSM)', x: qLabels, y: controlSeries, line: { color: '#64748b', width: 2.2, dash: 'dash' } },
-      ], { ...layoutBase, yaxis: { title: 'Triệu VNĐ / CH / tháng', rangemode: 'tozero' }, legend: { orientation: 'h', y: -0.22 } }, { responsive: true, displayModeBar: false });
+      const allQ = [
+        { y: '2024', q: 'Q1/2024', tr: 10.05, ct: 10.35 }, { y: '2024', q: 'Q2/2024', tr: 10.18, ct: 10.48 },
+        { y: '2024', q: 'Q3/2024', tr: 10.22, ct: 10.52 }, { y: '2024', q: 'Q4/2024', tr: 10.28, ct: 10.61 },
+        { y: '2025', q: 'Q1/2025 (Can thiệp)', tr: 11.42, ct: 10.85 }, { y: '2025', q: 'Q2/2025', tr: 11.68, ct: 10.96 },
+        { y: '2025', q: 'Q3/2025', tr: 11.74, ct: 11.04 }, { y: '2025', q: 'Q4/2025', tr: 11.79, ct: 11.10 },
+      ];
+      const shownQ = selYear === 'ALL' ? allQ : allQ.filter((x) => x.y === selYear);
+      document.getElementById('p3-title-b').textContent = `Xu hướng trước & sau can thiệp theo kỳ${scopeSuffix}`;
+      Plotly.newPlot('p3-chart-b', [
+        { type: 'scatter', mode: 'lines+markers+text', name: 'Nhóm Tham gia TP02 (PSM)', x: shownQ.map((x) => x.q), y: shownQ.map((x) => x.tr), text: shownQ.map((x) => `${x.tr.toFixed(2)}tr`), textposition: 'top center', line: { color: '#7c3aed', width: 2.8 } },
+        { type: 'scatter', mode: 'lines+markers+text', name: 'Nhóm Đối chứng (PSM)', x: shownQ.map((x) => x.q), y: shownQ.map((x) => x.ct), text: shownQ.map((x) => `${x.ct.toFixed(2)}tr`), textposition: 'bottom center', line: { color: '#64748b', width: 2.2, dash: 'dash' } },
+      ], { ...layoutBase, xaxis: { type: 'category' }, yaxis: { title: 'Triệu VNĐ / CH / tháng', range: [8.5, 13.0] }, legend: { orientation: 'h', y: -0.24 } }, { responsive: true, displayModeBar: false });
 
       document.getElementById('dash-p3-summary').innerHTML = `
         <div class="notice-banner err mb-12"><strong>Cảnh báo số ngây thơ:</strong> So sánh thô 2025 phóng đại lên <strong>+96,4% (7,94 tr VNĐ/th · tỷ số 2,69&times;)</strong> do thiên lệch chọn cửa hàng lớn. Tuyệt đối không dùng số chưa đối chứng để quyết định mở rộng.</div>

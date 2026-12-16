@@ -547,8 +547,8 @@
       const ym = r[1], did = r[3], net = r[6], ret = r[9], ord = r[10], exp = r[11], act = r[12], soS = r[13], rc = r[14];
       totNet += net; totRet += ret; totOrders += ord; totExp += exp; totAct += act; totSoSum += soS; totRowCnt += rc;
 
-      if (!mMap.has(ym)) mMap.set(ym, { ym, net: 0, ret: 0, soS: 0, rc: 0 });
-      const mm = mMap.get(ym); mm.net += net; mm.ret += ret; mm.soS += soS; mm.rc += rc;
+      if (!mMap.has(ym)) mMap.set(ym, { ym, net: 0, ret: 0, soS: 0, rc: 0, exp: 0, act: 0 });
+      const mm = mMap.get(ym); mm.net += net; mm.ret += ret; mm.soS += soS; mm.rc += rc; mm.exp += exp; mm.act += act;
 
       if (!dMap.has(did)) dMap.set(did, { did, net: 0, ret: 0, ord: 0, exp: 0, act: 0, soS: 0, rc: 0 });
       const dm = dMap.get(did); dm.net += net; dm.ret += ret; dm.ord += ord; dm.exp += exp; dm.act += act; dm.soS += soS; dm.rc += rc;
@@ -579,6 +579,7 @@
     const page2_monthly = [...mMap.values()].map((m) => ({
       ym: m.ym, net_revenue_vnd: Math.round(m.net), return_vnd: Math.round(m.ret),
       stockout_pct: m.rc > 0 ? +(100 * m.soS / m.rc).toFixed(2) : 0,
+      planned_visits: Math.round(m.exp), actual_visits: Math.round(m.act),
     })).sort((a, b) => a.ym.localeCompare(b.ym));
 
     const page2_distributors = [...dMap.values()].map((dm) => {

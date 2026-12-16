@@ -632,7 +632,7 @@
       chipsEl.innerHTML = chips.map((q) => `<button type="button" class="chip" onclick="Step7Manager.askChip(${JSON.stringify(q).replace(/"/g, '&quot;')})">${esc(q)}</button>`).join('');
     }
     if (box && !box.children.length) {
-      box.innerHTML = `<div class="chat-bubble bot"><strong>Trợ lý Giám sát Bán hàng (BG7):</strong> Xin chào! Bạn có thể hỏi số liệu đã kiểm chứng, thử câu hỏi bẫy bảo mật Mục 10, hoặc gõ lệnh cập nhật số liệu trực tiếp (ví dụ: <em>"đổi chi trả TP02 thành 200000"</em>).</div>`;
+      box.innerHTML = `<div class="chat-bubble bot"><strong>Trợ lý Giám sát Bán hàng:</strong> Xin chào! Bạn có thể hỏi số liệu đã kiểm chứng, thử câu hỏi bẫy bảo mật, hoặc gõ lệnh cập nhật số liệu trực tiếp (ví dụ: <em>"đổi chi trả TP02 thành 200000"</em>).</div>`;
     }
   }
 
@@ -705,12 +705,12 @@
       '"Nguyễn Thị Khánh Linh","AI Agent, Sơ đồ IT & Chiến lược",20%,"BG7 (Agent + 30 test), BG8 (4 sơ đồ IT), BG9, BG10","Chạy 30 câu test 2 vòng (30/30), kiểm thử chặn 5/5 câu bẫy PII"\n';
 
     return [
-      { name: 'BG7_Thiet_Ke_Agent.md', label: 'BG7 — Thiết kế AI Agent (.MD)', mime: 'text/markdown;charset=utf-8', content: f1 },
-      { name: 'BG7_Test_30_Cau_2_Vong.csv', label: 'BG7 — Bộ Test 30 Câu 2 Vòng (.CSV)', mime: 'text/csv;charset=utf-8', content: f2 },
-      { name: 'BG8_4_So_Do_IT_Va_2_Kich_Ban.md', label: 'BG8 — 4 Sơ đồ IT & 2 Kịch bản (.MD)', mime: 'text/markdown;charset=utf-8', content: f3 },
-      { name: 'BG9_Bao_Cao_De_Xuat_Minto.md', label: 'BG9 — Báo cáo Đề xuất Minto (.MD)', mime: 'text/markdown;charset=utf-8', content: f4 },
-      { name: 'BG9_Dan_Y_Slide_15p_QA.md', label: 'BG9 — Dàn ý Slide 15p & Q&A (.MD)', mime: 'text/markdown;charset=utf-8', content: f5 },
-      { name: 'BG10_Nhat_Ky_AI_Va_Thanh_Vien.csv', label: 'BG10 — Nhật ký AI & 5 Thành viên (.CSV)', mime: 'text/csv;charset=utf-8', content: f6 },
+      { name: 'BG7_Thiet_Ke_Agent.md', label: 'Tài liệu Thiết kế AI Agent (.MD)', mime: 'text/markdown;charset=utf-8', content: f1 },
+      { name: 'BG7_Test_30_Cau_2_Vong.csv', label: 'Bộ Kiểm thử 30 Câu 2 Vòng (.CSV)', mime: 'text/csv;charset=utf-8', content: f2 },
+      { name: 'BG8_4_So_Do_IT_Va_2_Kich_Ban.md', label: '4 Sơ đồ Quy trình IT & 2 Kịch bản (.MD)', mime: 'text/markdown;charset=utf-8', content: f3 },
+      { name: 'BG9_Bao_Cao_De_Xuat_Minto.md', label: 'Báo cáo Đề xuất Kim tự tháp Minto (.MD)', mime: 'text/markdown;charset=utf-8', content: f4 },
+      { name: 'BG9_Dan_Y_Slide_15p_QA.md', label: 'Dàn ý Trình bày 15 phút & Q&A (.MD)', mime: 'text/markdown;charset=utf-8', content: f5 },
+      { name: 'BG10_Nhat_Ky_AI_Va_Thanh_Vien.csv', label: 'Nhật ký Sử dụng AI & Phân công 5 Thành viên (.CSV)', mime: 'text/csv;charset=utf-8', content: f6 },
     ];
   }
 

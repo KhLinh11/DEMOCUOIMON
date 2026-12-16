@@ -2,13 +2,13 @@
    Preserves 100% of Landing + Steps 1–3 · Connects Steps 4 (BG4), 5 (BG5), 6 (DecisionDashboardF) & 7 (5-Tab BG7–BG10)
 */
 const WORKFLOW_STEPS = [
-  { num: 1, title: 'Bối cảnh & Kế hoạch', sub: 'Hạng mục A · BG1', requiresData: false },
+  { num: 1, title: 'Bối cảnh & Kế hoạch', sub: 'Phạm vi · Kế hoạch', requiresData: false },
   { num: 2, title: 'Tiếp nhận & Tích hợp', sub: 'Tải dữ liệu · PK→FK', requiresData: false },
   { num: 3, title: 'Kiểm toán & Làm sạch', sub: '5 chiều · Quy tắc · ER', requiresData: true },
   { num: 4, title: 'Mô hình & Kiểm định', sub: 'PSM+DiD · Phân nhóm', requiresData: true },
-  { num: 5, title: 'Phân tích & Chẩn đoán', sub: 'Chart Studio · BG5', requiresData: true },
+  { num: 5, title: 'Phân tích & Chẩn đoán', sub: 'Biểu đồ · Nguyên nhân', requiresData: true },
   { num: 6, title: 'Dashboard Điều hành', sub: '3 Trang · Đối soát', requiresData: true },
-  { num: 7, title: 'Chiến lược & AI Agent', sub: '5 Tab · BG7–BG10', requiresData: true },
+  { num: 7, title: 'Chiến lược & AI Agent', sub: 'Đề xuất · AI Agent', requiresData: true },
 ];
 
 let currentSessionId = 'empty';
@@ -313,15 +313,12 @@ function renderStep1Acceptance() {
 
 function renderStep1Questions() {
   const qs = step1PlanData?.questions || [];
-  const cats = ['ALL', ...new Set(qs.map((q) => q.category))];
-  document.getElementById('s1-plan-q-filters').innerHTML = cats.map((c) => `
-    <button type="button" class="preset-btn ${c === step1QFilter ? 'active' : ''}" onclick="setStep1QFilter(${JSON.stringify(c).replace(/"/g, '&quot;')})">${c === 'ALL' ? 'Tất cả (Q1–Q8)' : esc(c)}</button>`).join('');
-  const shown = step1QFilter === 'ALL' ? qs : qs.filter((q) => q.category === step1QFilter);
-  document.getElementById('s1-plan-questions').innerHTML = `
+  const el = document.getElementById('s1-plan-questions');
+  if (!el) return;
+  el.innerHTML = `
     <table><thead><tr><th>Mã</th><th>Nhóm</th><th>Câu hỏi nghiên cứu</th><th>Giả thuyết</th><th>Phương pháp &amp; Bảng dữ liệu</th></tr></thead>
-    <tbody>${shown.map((q) => `<tr><td><strong>${esc(q.id)}</strong></td><td><span class="badge badge-purple">${esc(q.category)}</span></td><td>${esc(q.question)}</td><td>${esc(q.hypothesis)}</td><td>${esc(q.method)}<br/><small class="muted"><code>${esc(q.tables)}</code></small></td></tr>`).join('')}</tbody></table>`;
+    <tbody>${qs.map((q) => `<tr><td><strong>${esc(q.id)}</strong></td><td><span class="badge badge-purple">${esc(q.category)}</span></td><td>${esc(q.question)}</td><td>${esc(q.hypothesis)}</td><td>${esc(q.method)}<br/><small class="muted"><code>${esc(q.tables)}</code></small></td></tr>`).join('')}</tbody></table>`;
 }
-function setStep1QFilter(cat) { step1QFilter = cat; renderStep1Questions(); }
 
 function renderStep1MetricsTable() {
   const q = (document.getElementById('s1-metrics-search')?.value || '').trim().toLowerCase();
@@ -465,7 +462,7 @@ function renderStep1All() {
     <table><thead><tr><th>Chỉ số</th><th>Năm</th><th>Giá trị</th><th>Nguồn chính thống</th><th>Độ tin cậy</th></tr></thead>
     <tbody>${(d.market_research || []).map((r) => `<tr><td><strong>${esc(r.metric_name)}</strong></td><td>${esc(r.year)}</td><td>${esc(r.value)}</td><td><a href="${esc(r.official_url)}" target="_blank" rel="noopener">${esc(r.source_name)}</a></td><td><span class="badge badge-sky">${esc(r.reliability_level)}</span></td></tr>`).join('')}</tbody></table>`;
 
-  document.getElementById('s1-plan-competitors').innerHTML = `<div class="s1-comp-grid">${(d.competitors || []).map((c) => `<div class="s1-comp-card"><strong>${esc(c.name)}</strong> <span class="badge badge-purple">${esc(c.position)}</span><p class="muted mt-6" style="font-size:0.83rem;">${esc(c.benchmark)}</p><p style="font-size:0.82rem;margin-top:6px;"><strong>Trọng tâm:</strong> ${esc(c.focus)}</p></div>`).join('')}</div>`;
+  document.getElementById('s1-plan-competitors').innerHTML = `<div class="s1-comp-grid">${(d.competitors || []).map((c) => `<div class="s1-comp-card"><div class="s1-comp-head"><strong>${esc(c.name)}</strong><span class="badge badge-purple">${esc(c.position)}</span></div><p class="muted" style="font-size:0.84rem;margin:2px 0 0;">${esc(c.benchmark)}</p><p style="font-size:0.84rem;margin:4px 0 0;"><strong>Trọng tâm:</strong> ${esc(c.focus)}</p></div>`).join('')}</div>`;
 
   document.getElementById('s1-plan-use-cases').innerHTML = `
     <table><thead><tr><th>Bài toán Ứng dụng</th><th>Phương pháp</th><th>Giá trị Kinh doanh</th></tr></thead>
@@ -572,7 +569,7 @@ async function loadStep2Ingestion() {
     intCard.classList.add('hidden');
     togWrap.classList.add('hidden');
     nextBar.className = 'gate-box mt-16 fail';
-    nextBar.innerHTML = '<div><strong>Chưa có dữ liệu phiên làm việc</strong><p class="muted">Tải lên tệp mới hoặc chọn dữ liệu mẫu để mở khóa Bước 3–7.</p></div><button type="button" class="btn btn-primary" disabled>Chuyển sang Bước 3 &rarr;</button>';
+    nextBar.innerHTML = '<div><strong>Chưa có dữ liệu phiên làm việc</strong><p class="muted">Tải lên tệp mới hoặc chọn dữ liệu mẫu ở trên để mở khóa Bước 3–7.</p></div><span class="badge badge-amber">Chờ nạp dữ liệu</span>';
     return;
   }
 
@@ -643,7 +640,7 @@ async function loadStep2Ingestion() {
   }
 
   nextBar.className = 'gate-box mt-16 pass';
-  nextBar.innerHTML = `<div><strong>✓ Dữ liệu hợp lệ (${fmtNum(d.total_rows_actual)} dòng · ${files.length} bảng)</strong><p class="muted">Phiên <code>${esc(currentSessionId)}</code> đã sẵn sàng cho Bước 3–7.</p></div><button type="button" class="btn btn-primary" onclick="goToStep(3)">Chuyển sang Bước 3: Kiểm toán &amp; Làm sạch &rarr;</button>`;
+  nextBar.innerHTML = `<div><strong>✓ Dữ liệu hợp lệ (${fmtNum(d.total_rows_actual)} dòng · ${files.length} bảng)</strong><p class="muted">Phiên <code>${esc(currentSessionId)}</code> đã sẵn sàng — bấm nút chuyển bước ở cuối trang để sang Bước 3.</p></div><span class="badge badge-green">Kiểm định ĐẠT</span>`;
 }
 
 /* ==================== BƯỚC 3: KIỂM TOÁN & LÀM SẠCH DỮ LIỆU (MỤC 1–5 + XUẤT FILE) ==================== */
