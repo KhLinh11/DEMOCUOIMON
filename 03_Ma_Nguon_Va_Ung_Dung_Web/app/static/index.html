@@ -7,9 +7,11 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=6" />
+  <link rel="stylesheet" href="./styles.css?v=7" />
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
 <body>
   <!-- Inline Toast Notification -->
@@ -182,9 +184,9 @@
             <div class="option-box">
               <strong>Gộp thử 2 bảng &amp; Xem trước 10 dòng</strong>
               <div class="form-grid-4 mt-8">
-                <select id="jp-left" class="input-sm"></select>
-                <select id="jp-right" class="input-sm"></select>
-                <input id="jp-key" class="input-sm" value="store_id" placeholder="Khóa nối..." />
+                <select id="jp-left" class="input-sm" onchange="updateJoinKeyOptions()"></select>
+                <select id="jp-right" class="input-sm" onchange="updateJoinKeyOptions()"></select>
+                <select id="jp-key" class="input-sm"></select>
                 <select id="jp-type" class="input-sm"><option value="LEFT">LEFT</option><option value="INNER">INNER</option></select>
               </div>
               <button type="button" class="btn btn-pastel btn-sm mt-8" onclick="runJoinPreview()">Gộp &amp; Xem trước 10 dòng</button>
@@ -226,7 +228,6 @@
             <span class="step-tag">Bước 2 / 5</span>
             <h2>Kiểm toán Chất lượng &amp; Làm sạch Dữ liệu</h2>
           </div>
-          <button type="button" class="btn btn-primary btn-sm" onclick="goToStep(3)">Chuyển sang Bước 3 &rarr;</button>
         </div>
 
         <!-- (a) Tóm tắt lỗi thật phát hiện -->
@@ -283,6 +284,11 @@
           </button>
           <div id="s2-dirty-list" class="toggle-body hidden"></div>
         </div>
+
+        <div class="step-footer-nav mt-20">
+          <button type="button" class="btn btn-ghost" onclick="goToStep(1)">&larr; Quay lại Bước 1</button>
+          <button type="button" class="btn btn-primary" onclick="goToStep(3)">Chuyển sang Bước 3: Phân tích &amp; Kiểm định &rarr;</button>
+        </div>
       </section>
 
       <!-- ==================== BƯỚC 3: PHÂN TÍCH, KIỂM ĐỊNH & BIỂU ĐỒ LINH HOẠT (SKILL 7) ==================== -->
@@ -292,7 +298,6 @@
             <span class="step-tag">Bước 3 / 5</span>
             <h2>Phân tích &amp; Kiểm định Chuyên sâu</h2>
           </div>
-          <button type="button" class="btn btn-primary btn-sm" onclick="goToStep(4)">Chuyển sang Bước 4 &rarr;</button>
         </div>
 
         <div id="step3-kpi-strip" class="kpi-grid-4"></div>
@@ -308,12 +313,28 @@
             </div>
           </div>
 
-          <div class="toolbar-controls mt-8">
-            <select id="s3-problem" class="input-sm" onchange="onProblemChange('s3')"></select>
-            <select id="s3-metric" class="input-sm" onchange="renderStudioChart('s3')"></select>
-            <select id="s3-dim" class="input-sm" onchange="renderStudioChart('s3')"></select>
+          <!-- 1-Click Quick Analysis Presets -->
+          <div class="preset-wrap mt-12">
+            <span class="preset-label">Gợi ý Phân tích Nhanh:</span>
+            <div id="s3-presets" class="preset-strip"></div>
           </div>
-          <div id="s3-chart-types" class="chart-type-pills mt-8"></div>
+
+          <div class="toolbar-controls mt-12">
+            <div>
+              <label class="field-label">1. Bài toán phân tích</label>
+              <select id="s3-problem" class="input-sm" style="width:100%;" onchange="onProblemChange('s3')"></select>
+            </div>
+            <div>
+              <label class="field-label">2. Chỉ số đo lường</label>
+              <select id="s3-metric" class="input-sm" style="width:100%;" onchange="renderStudioChart('s3')"></select>
+            </div>
+            <div>
+              <label class="field-label">3. Chiều phân tích</label>
+              <select id="s3-dim" class="input-sm" style="width:100%;" onchange="renderStudioChart('s3')"></select>
+            </div>
+          </div>
+          <div id="s3-chart-types" class="chart-type-pills mt-12"></div>
+          <div id="s3-blocked-note" class="blocked-note mt-6"></div>
           <div id="s3-chart-msg" class="mt-8"></div>
           <div id="s3-plotly-chart" class="plotly-box mt-8"></div>
           <div id="s3-table-view" class="table-wrap mt-8 hidden"></div>
@@ -350,6 +371,11 @@
           <div class="card"><h3>Phân nhóm Đơn vị (K-Means)</h3><div id="step3-gen-clusters" class="table-wrap"></div></div>
           <div class="card"><h3>Kiểm định Tương quan (Cảnh báo tương quan ngụy biện)</h3><div id="step3-gen-corr" class="table-wrap"></div></div>
         </div>
+
+        <div class="step-footer-nav mt-20">
+          <button type="button" class="btn btn-ghost" onclick="goToStep(2)">&larr; Quay lại Bước 2</button>
+          <button type="button" class="btn btn-primary" onclick="goToStep(4)">Chuyển sang Bước 4: Dashboard &amp; What-if &rarr;</button>
+        </div>
       </section>
 
       <!-- ==================== BƯỚC 4: DASHBOARD 3 TRANG, WHAT-IF & ĐỐI SOÁT KPI LIVE ==================== -->
@@ -376,6 +402,7 @@
             </div>
           </div>
           <div id="dynamic-filter-grid" class="filter-grid mt-8"></div>
+          <div id="dash-empty-banner" class="notice-banner warn mt-12 hidden"></div>
         </div>
 
         <div id="dash-kpi-strip" class="kpi-grid-5"></div>
@@ -462,32 +489,51 @@
           <div id="whatif-output" class="mt-12"></div>
         </div>
 
-        <div class="btn-row mt-16" style="justify-content:flex-end;">
-          <button type="button" class="btn btn-primary" onclick="goToStep(5)">Chuyển sang Bước 5: Chiến lược &amp; AI Agent &rarr;</button>
+        <div class="step-footer-nav mt-20">
+          <button type="button" class="btn btn-ghost" onclick="goToStep(3)">&larr; Quay lại Bước 3</button>
+          <button type="button" class="btn btn-primary" onclick="goToStep(5)">Chuyển sang Bước 5: Đề xuất &amp; AI Agent &rarr;</button>
         </div>
       </section>
 
-      <!-- ==================== BƯỚC 5: ĐỀ XUẤT CHIẾN LƯỢC, QUY TRÌNH & AI AGENT ==================== -->
+      <!-- ==================== BƯỚC 5: 3 KHỐI TRỰC QUAN CHO NGƯỜI RA QUYẾT ĐỊNH & AI AGENT ==================== -->
       <section id="step-5" class="step-panel">
         <div class="panel-header">
           <div>
             <span class="step-tag">Bước 5 / 5</span>
-            <h2>Đề xuất Chiến lược, Quy trình Vận hành &amp; AI Agent</h2>
-          </div>
-          <div class="btn-row">
-            <button type="button" class="btn btn-pastel btn-sm" onclick="exportFile('report-md')">Tải Báo cáo (.MD)</button>
-            <button type="button" class="btn btn-pastel btn-sm" onclick="exportFile('dashboard-html')">Tải Dashboard (.HTML)</button>
-            <button type="button" class="btn btn-primary btn-sm" id="btn-export-zip" onclick="exportFile('package-zip')">Tải Gói đầy đủ (.ZIP)</button>
+            <h2>Đề xuất Chiến lược &amp; AI Agent Trợ lý Hỏi đáp</h2>
           </div>
         </div>
 
-        <!-- AI Agent Trợ lý Phân tích (KHÔNG có bảng 30 câu test BG7 trên UI!) -->
+        <!-- KHỐI 1: TÓM TẮT QUYẾT ĐỊNH NHANH (NHÌN 5 GIÂY LÀ HIỂU) -->
         <div class="card">
-          <h3>AI Agent Trợ lý Phân tích</h3>
+          <h3>Khối 1 — Tóm tắt Quyết định Nhanh</h3>
+          <div id="s5-core-conclusion" class="s5-core-box mt-12"></div>
+          <div id="s5-summary-3cards" class="s5-3grid mt-12"></div>
+        </div>
+
+        <!-- KHỐI 2: KẾ HOẠCH HÀNH ĐỘNG ƯU TIÊN (ACTION CARDS 2x2) -->
+        <div class="card mt-16">
+          <h3>Khối 2 — Kế hoạch Hành động Ưu tiên</h3>
+          <div id="s5-action-cards" class="action-cards-grid mt-12"></div>
+
+          <!-- 1 Nút thu gọn mặc định ĐÓNG chứa chi tiết kỹ thuật & sơ đồ Mermaid -->
+          <div class="toggle-card mt-16">
+            <button type="button" class="toggle-btn" onclick="toggleSection('s5-tech-details', this)">
+              <span>Xem chi tiết kỹ thuật &amp; Sơ đồ quy trình vận hành</span><span class="chev">&#9662;</span>
+            </button>
+            <div id="s5-tech-details" class="toggle-body hidden">
+              <div id="s5-roadmap-cost" class="mb-12"></div>
+              <div id="s5-flowcharts"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- KHỐI 3: AI AGENT TRỢ LÝ HỎI ĐÁP DỮ LIỆU -->
+        <div class="card mt-16">
+          <h3>Khối 3 — AI Agent Trợ lý Hỏi đáp Dữ liệu</h3>
           <p class="muted" id="agent-scope-subtitle">Truy vấn trực tiếp trên bộ dữ liệu sạch của phiên làm việc hiện hành.</p>
           <div id="agent-api-warn" class="notice-banner warn mt-8 hidden"></div>
 
-          <!-- 3-4 Câu hỏi gợi ý nhanh sinh động theo tên cột thật của session_id -->
           <div id="agent-prompt-chips" class="prompt-chips mt-12"></div>
 
           <div id="chat-messages" class="chat-messages mt-12">
@@ -502,27 +548,19 @@
           </div>
         </div>
 
-        <!-- Báo cáo Minto & Quy trình vận hành -->
-        <div class="toggle-group mt-16">
-          <div class="toggle-card">
-            <button type="button" class="toggle-btn" onclick="toggleSection('s5-minto', this)">
-              <span>Báo cáo Đề xuất chuẩn Kim tự tháp Minto (Ưu tiên hành động &amp; KPI)</span><span class="chev">&#9652;</span>
-            </button>
-            <div id="s5-minto" class="toggle-body"></div>
-          </div>
-
-          <div class="toggle-card">
-            <button type="button" class="toggle-btn" onclick="toggleSection('s5-flowcharts', this)">
-              <span>Sơ đồ Quy trình Vận hành tương ứng với bài toán</span><span class="chev">&#9662;</span>
-            </button>
-            <div id="s5-flowcharts" class="toggle-body hidden"></div>
+        <div class="step-footer-nav mt-20">
+          <button type="button" class="btn btn-ghost" onclick="goToStep(4)">&larr; Quay lại Bước 4</button>
+          <div class="btn-row">
+            <button type="button" class="btn btn-pastel btn-sm" onclick="exportFile('report-md')">Tải Báo cáo (.MD)</button>
+            <button type="button" class="btn btn-pastel btn-sm" onclick="exportFile('dashboard-html')">Tải Dashboard (.HTML)</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btn-export-zip" onclick="exportFile('package-zip')">Tải Gói đầy đủ (.ZIP)</button>
           </div>
         </div>
       </section>
     </main>
   </div>
 
-  <script src="./static_engine.js?v=6"></script>
-  <script src="./app.js?v=6"></script>
+  <script src="./static_engine.js?v=7"></script>
+  <script src="./app.js?v=7"></script>
 </body>
 </html>

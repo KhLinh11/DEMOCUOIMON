@@ -831,8 +831,122 @@ input[type="range"] { width: 100%; accent-color: var(--p-cerulean); }
 .drawer-header h3 { margin: 0; font-size: 1.03rem; color: var(--p-purple-deep); }
 .drawer-body { padding: 16px 20px; overflow-y: auto; flex: 1; font-size: 0.85rem; }
 
+/* ==================== V7: UNIFORM BOTTOM NAV, DASH PAGES, PRESETS & 3-BLOCK STEP 5 ==================== */
+.dash-page { display: none; }
+.dash-page.active { display: block; animation: fadeIn 0.18s ease; }
+.mt-6 { margin-top: 6px; }
+.mt-20 { margin-top: 20px; }
+
+.step-footer-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 16px 20px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: 0 8px 22px -12px rgba(110, 66, 158, 0.16);
+}
+
+.preset-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: linear-gradient(90deg, #FAF5FE, #EFF9FE);
+  border: 1px solid var(--border);
+}
+.preset-label { font-size: 0.78rem; font-weight: 800; color: var(--p-purple-deep); white-space: nowrap; }
+.preset-strip { display: flex; flex-wrap: wrap; gap: 7px; }
+.preset-btn {
+  border: 1px solid var(--p-lavender);
+  background: #FFFFFF;
+  color: var(--p-purple-deep);
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 0.79rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.preset-btn:hover, .preset-btn.active {
+  background: linear-gradient(135deg, var(--p-purple), var(--p-cerulean));
+  color: #FFFFFF;
+  border-color: transparent;
+}
+.blocked-note { font-size: 0.77rem; color: var(--muted); font-style: italic; }
+
+.s5-core-box {
+  padding: 16px 20px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(143, 96, 191, 0.12), rgba(7, 157, 217, 0.12));
+  border-left: 5px solid var(--p-purple);
+  font-size: 0.96rem;
+  line-height: 1.6;
+  color: var(--text);
+  font-weight: 600;
+}
+.s5-3grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.s5-stat-card {
+  padding: 14px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: #FFFFFF;
+}
+.s5-stat-card.risk { border-top: 4px solid #D9534F; }
+.s5-stat-card.opp { border-top: 4px solid #079DD9; }
+.s5-stat-card.trust { border-top: 4px solid #16A34A; }
+.s5-stat-card .st-label { font-size: 0.76rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.s5-stat-card .st-val { font-size: 1.02rem; font-weight: 800; color: var(--text); margin: 6px 0 4px; }
+.s5-stat-card .st-sub { font-size: 0.81rem; color: var(--muted); line-height: 1.45; }
+
+.action-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.action-card {
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 16px 18px;
+  box-shadow: 0 8px 20px -14px rgba(39, 30, 61, 0.2);
+}
+.action-card-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.action-card-head h4 { margin: 0; font-size: 0.94rem; color: var(--text); line-height: 1.35; }
+.action-card-grid2x2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.ac-cell {
+  background: #FAF8FD;
+  border: 1px solid #EFE7F7;
+  border-radius: 12px;
+  padding: 9px 11px;
+  font-size: 0.81rem;
+  line-height: 1.45;
+}
+.ac-cell strong { display: block; font-size: 0.73rem; text-transform: uppercase; color: var(--p-purple-deep); margin-bottom: 3px; }
+
+.chat-structured p { margin: 4px 0; line-height: 1.5; }
+
 @media (max-width: 980px) {
-  .hero-body, .grid-2 { grid-template-columns: 1fr; }
+  .hero-body, .grid-2, .s5-3grid, .action-cards-grid, .action-card-grid2x2, .toolbar-controls { grid-template-columns: 1fr; }
   .hero-3d-img { width: 100%; opacity: 0.35; }
   .hero-right-spacer { min-height: auto; align-items: flex-start; gap: 10px; }
   .stepper-bar { grid-template-columns: repeat(2, 1fr); }

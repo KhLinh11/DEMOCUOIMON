@@ -35,7 +35,7 @@ from app.generic_pipeline import CUSTOM_WORK_DIR, analyze_generic_dataset, ensur
 from run_cleaning_gate0 import clean_dataframe_rules, run_preset_gate0
 from agent_tool_router import route_question
 from export_reports_audit import get_skills_status
-from chart_engine import get_chart_options, render_adaptive_chart
+from chart_engine import CHART_TYPE_LABELS, get_chart_options, render_adaptive_chart
 
 ensure_dirs()
 
@@ -429,7 +429,7 @@ def api_charts_render(payload: ChartRenderPayload):
             filters=payload.filters,
         )
         LAST_CHART_ROWS[ctx["session_id"]] = res.get("table_rows", [])
-        return {"ok": True, "session_id": ctx["session_id"], **res}
+        return {"ok": True, "session_id": ctx["session_id"], "chart_type_labels": CHART_TYPE_LABELS, **res}
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -440,6 +440,18 @@ class DashboardQueryPayload(BaseModel):
     filters: Dict[str, Any] = {}
 
 
+REGION_TO_DB = {"Miền Bắc": "Bắc", "Bắc": "Bắc", "Miền Trung": "Trung", "Trung": "Trung", "Miền Nam": "Nam", "Nam": "Nam"}
+DB_TO_REGION = {"Bắc": "Miền Bắc", "Trung": "Miền Trung", "Nam": "Miền Nam"}
+
+
+def _norm_region_db(val: str) -> str:
+    return REGION_TO_DB.get(str(val or "").strip(), str(val or "").strip())
+
+
+def _norm_region_ui(val: str) -> str:
+    return DB_TO_REGION.get(str(val or "").strip(), str(val or "").strip())
+
+
 def _run_session_dashboard_query(ctx: Dict[str, Any], filters: Dict[str, Any]) -> Dict[str, Any]:
     pq = ctx["parquet_path"]
     con = duckdb.connect(":memory:")
@@ -447,6 +459,7 @@ def _run_session_dashboard_query(ctx: Dict[str, Any], filters: Dict[str, Any]) -
         desc = con.execute(f"DESCRIBE SELECT * FROM '{pq}'").fetchall()
         valid_cols = {r[0] for r in desc}
         clauses, clauses_p, params = ["1=1"], ["1=1"], []
+        clean_filters: Dict[str, str] = {}
         for k, v in (filters or {}).items():
             if v is None or v == "" or v == "ALL":
                 continue
@@ -455,10 +468,18 @@ def _run_session_dashboard_query(ctx: Dict[str, Any], filters: Dict[str, Any]) -
                     clauses.append('"year" = ?')
                     clauses_p.append('p."year" = ?')
                     params.append(int(v))
+                    clean_filters[k] = str(v)
+                elif k == "region" and ctx["is_preset_vnm"]:
+                    db_reg = _norm_region_db(str(v))
+                    clauses.append('CAST("region" AS VARCHAR) = ?')
+                    clauses_p.append('CAST(p."region" AS VARCHAR) = ?')
+                    params.append(db_reg)
+                    clean_filters[k] = _norm_region_ui(db_reg)
                 else:
                     clauses.append(f'CAST("{k}" AS VARCHAR) = ?')
                     clauses_p.append(f'CAST(p."{k}" AS VARCHAR) = ?')
-                    params.append(str(v))
+                    params.append(str(v).strip())
+                    clean_filters[k] = str(v).strip()
         where_sql = " AND ".join(clauses)
         where_sql_p = " AND ".join(clauses_p)
 
@@ -467,17 +488,26 @@ def _run_session_dashboard_query(ctx: Dict[str, Any], filters: Dict[str, Any]) -
             dist_p = DIR_PARQUET / "distributors_clean.parquet"
             bg4 = _read_json(DIR_MODELS / "bg4_results.json") or {}
             krow = con.execute(
-                f"SELECT COUNT(DISTINCT canonical_outlet_id), COUNT(DISTINCT rep_id), SUM(expected_visits), SUM(actual_visits), SUM(orders_count), SUM(net_revenue_vnd), SUM(return_vnd), AVG(stockout_rate)*100.0 FROM '{pq}' WHERE {where_sql}",
+                f"SELECT COUNT(*), COUNT(DISTINCT canonical_outlet_id), COUNT(DISTINCT rep_id), SUM(expected_visits), SUM(actual_visits), SUM(orders_count), SUM(net_revenue_vnd), SUM(return_vnd), AVG(stockout_rate)*100.0 FROM '{pq}' WHERE {where_sql}",
                 params,
             ).fetchone()
-            pl, ac = float(krow[2] or 0), float(krow[3] or 0)
-            kpis = {
-                "canonical_outlets": int(krow[0] or 0), "active_reps": int(krow[1] or 0),
-                "planned_visits": round(pl, 1), "actual_visits": int(ac),
-                "compliance_pct": round(100.0 * ac / max(pl, 1.0), 2),
-                "orders_count": int(krow[4] or 0), "net_revenue_vnd": round(float(krow[5] or 0), 0),
-                "return_vnd": round(float(krow[6] or 0), 0), "avg_stockout_pct": round(float(krow[7] or 0), 2),
-            }
+            matched_rows = int(krow[0] or 0)
+            if matched_rows == 0:
+                kpis = {
+                    "canonical_outlets": 0, "active_reps": 0,
+                    "planned_visits": 0.0, "actual_visits": 0,
+                    "compliance_pct": 0.0, "orders_count": 0,
+                    "net_revenue_vnd": 0.0, "return_vnd": 0.0, "avg_stockout_pct": 0.0,
+                }
+            else:
+                pl, ac = float(krow[3] or 0), float(krow[4] or 0)
+                kpis = {
+                    "canonical_outlets": int(krow[1] or 0), "active_reps": int(krow[2] or 0),
+                    "planned_visits": round(pl, 1), "actual_visits": int(ac),
+                    "compliance_pct": round(100.0 * ac / pl, 2) if pl > 0 else 0.0,
+                    "orders_count": int(krow[5] or 0), "net_revenue_vnd": round(float(krow[6] or 0), 0),
+                    "return_vnd": round(float(krow[7] or 0), 0), "avg_stockout_pct": round(float(krow[8] or 0), 2),
+                }
             rep_rows = con.execute(
                 f"SELECT p.rep_id, MAX(p.distributor_id), MAX(p.province), MAX(r.territory_type), COUNT(DISTINCT p.canonical_outlet_id), SUM(p.expected_visits), SUM(p.actual_visits), ROUND(100.0*SUM(p.actual_visits)/NULLIF(SUM(p.expected_visits),0),2) AS comp, SUM(p.net_revenue_vnd) FROM '{pq}' p LEFT JOIN '{reps_p}' r ON p.rep_id = r.rep_id WHERE {where_sql_p} GROUP BY 1 ORDER BY comp ASC",
                 params,
@@ -485,16 +515,29 @@ def _run_session_dashboard_query(ctx: Dict[str, Any], filters: Dict[str, Any]) -
             page1_reps = [{"rep_id": r[0], "distributor_id": r[1], "province": r[2], "territory_type": r[3], "outlets_cnt": int(r[4] or 0), "planned_visits": round(float(r[5] or 0), 1), "actual_visits": int(r[6] or 0), "compliance_pct": float(r[7] or 0), "net_revenue_vnd": round(float(r[8] or 0), 0)} for r in rep_rows]
             m_rows = con.execute(f"SELECT strftime(week_start, '%Y-%m'), SUM(net_revenue_vnd), SUM(return_vnd), ROUND(100.0*AVG(stockout_rate),2) FROM '{pq}' WHERE {where_sql} GROUP BY 1 ORDER BY 1", params).fetchall()
             page2_monthly = [{"ym": r[0], "net_revenue_vnd": round(float(r[1] or 0), 0), "return_vnd": round(float(r[2] or 0), 0), "stockout_pct": float(r[3] or 0)} for r in m_rows]
-            d_rows = con.execute(f"SELECT p.distributor_id, MAX(d.distributor_name), MAX(p.province), MAX(p.region), SUM(p.net_revenue_vnd), SUM(p.return_vnd), ROUND(100.0*AVG(p.stockout_rate),2), ROUND(100.0*SUM(p.actual_visits)/NULLIF(SUM(p.expected_visits),0),2) FROM '{pq}' p LEFT JOIN '{dist_p}' d ON p.distributor_id=d.distributor_id WHERE {where_sql_p} GROUP BY 1 ORDER BY 5 DESC", params).fetchall()
-            page2_dists = [{"distributor_id": r[0], "distributor_name": r[1], "province": r[2], "region": r[3], "net_revenue_vnd": round(float(r[4] or 0), 0), "return_vnd": round(float(r[5] or 0), 0), "stockout_pct": float(r[6] or 0), "compliance_pct": float(r[7] or 0)} for r in d_rows]
+            d_rows = con.execute(f"SELECT p.distributor_id, MAX(d.distributor_name), MAX(p.province), MAX(p.region), SUM(p.net_revenue_vnd), SUM(p.return_vnd), ROUND(100.0*AVG(p.stockout_rate),2), ROUND(100.0*SUM(p.actual_visits)/NULLIF(SUM(p.expected_visits),0),2), SUM(p.orders_count) FROM '{pq}' p LEFT JOIN '{dist_p}' d ON p.distributor_id=d.distributor_id WHERE {where_sql_p} GROUP BY 1 ORDER BY 5 DESC", params).fetchall()
+            page2_dists = [{"distributor_id": r[0], "distributor_name": r[1], "province": r[2], "region": _norm_region_ui(r[3]), "net_revenue_vnd": round(float(r[4] or 0), 0), "return_vnd": round(float(r[5] or 0), 0), "stockout_pct": float(r[6] or 0), "compliance_pct": float(r[7] or 0), "orders_count": int(r[8] or 0)} for r in d_rows]
+
+            reg_dist_rows = con.execute(f"SELECT distributor_id, region FROM '{dist_p}' ORDER BY distributor_id").fetchall()
+            region_distributors: Dict[str, List[str]] = {"Miền Bắc": [], "Miền Trung": [], "Miền Nam": []}
+            for did, reg in reg_dist_rows:
+                region_distributors.setdefault(_norm_region_ui(reg), []).append(str(did))
+
             opts = {
                 "year": [str(r[0]) for r in con.execute(f"SELECT DISTINCT year FROM '{pq}' ORDER BY 1").fetchall()],
-                "region": [str(r[0]) for r in con.execute(f"SELECT DISTINCT region FROM '{pq}' WHERE region IS NOT NULL ORDER BY 1").fetchall()],
+                "region": ["Miền Bắc", "Miền Trung", "Miền Nam"],
                 "distributor_id": [str(r[0]) for r in con.execute(f"SELECT DISTINCT distributor_id FROM '{pq}' ORDER BY 1").fetchall()],
                 "area_type": [str(r[0]) for r in con.execute(f"SELECT DISTINCT area_type FROM '{pq}' WHERE area_type IS NOT NULL ORDER BY 1").fetchall()],
                 "size_class": [str(r[0]) for r in con.execute(f"SELECT DISTINCT size_class FROM '{pq}' WHERE size_class IS NOT NULL ORDER BY 1").fetchall()],
             }
-            return {"ready": True, "session_id": "preset_vnm_da07", "is_preset_vnm": True, "filter_options": opts, "kpis": kpis, "page1_reps": page1_reps, "page2_monthly": page2_monthly, "page2_distributors": page2_dists, "page3_programs": {"tp02": bg4.get("tp02", {}), "tp01": bg4.get("tp01", {})}}
+            return {
+                "ready": True, "session_id": "preset_vnm_da07", "is_preset_vnm": True,
+                "empty_match": matched_rows == 0, "active_filters": clean_filters,
+                "filter_options": opts, "region_distributors": region_distributors,
+                "kpis": kpis, "page1_reps": page1_reps, "page2_monthly": page2_monthly,
+                "page2_distributors": page2_dists,
+                "page3_programs": {"tp02": bg4.get("tp02", {}), "tp01": bg4.get("tp01", {})},
+            }
 
         # Generic custom/sample dataset — 100% live filtered DuckDB query!
         ga = ctx["generic_analysis"]
@@ -529,7 +572,7 @@ def _run_session_dashboard_query(ctx: Dict[str, Any], filters: Dict[str, Any]) -
             vals = [str(r[0]) for r in con.execute(f'SELECT DISTINCT CAST("{col}" AS VARCHAR) FROM \'{pq}\' WHERE "{col}" IS NOT NULL ORDER BY 1 LIMIT 41').fetchall()]
             if 2 <= len(vals) <= 40:
                 f_opts[col] = vals
-        return {"ready": True, "session_id": ctx["session_id"], "is_preset_vnm": False, "schema": ga["schema_detected"], "filter_options": f_opts, "kpis": kpis, "entities": entities, "monthly": monthly, "dimensions": dimensions}
+        return {"ready": True, "session_id": ctx["session_id"], "is_preset_vnm": False, "empty_match": kpis["records_count"] == 0, "active_filters": clean_filters, "schema": ga["schema_detected"], "filter_options": f_opts, "kpis": kpis, "entities": entities, "monthly": monthly, "dimensions": dimensions}
     finally:
         con.close()
 
@@ -575,8 +618,10 @@ def api_step4_reconcile(payload: DashboardQueryPayload):
             continue
         if k == "year":
             df = df[df[k] == int(v)]
+        elif k == "region" and ctx["is_preset_vnm"]:
+            df = df[df[k].astype(str) == _norm_region_db(str(v))]
         else:
-            df = df[df[k].astype(str) == str(v)]
+            df = df[df[k].astype(str) == str(v).strip()]
 
     def _fmt(val: float, is_pct: bool = False) -> str:
         if is_pct:
@@ -591,19 +636,20 @@ def api_step4_reconcile(payload: DashboardQueryPayload):
     if ctx["is_preset_vnm"]:
         dk = dash["kpis"]
         p_rev = round(float(df["net_revenue_vnd"].sum()), 0)
+        p_ord = int(df["orders_count"].sum())
         p_ret = round(float(df["return_vnd"].sum()), 0)
         p_vis = int(df["actual_visits"].sum())
         p_exp = float(df["expected_visits"].sum())
-        p_comp = round(100.0 * p_vis / max(p_exp, 1.0), 2)
+        p_comp = round(100.0 * p_vis / p_exp, 2) if p_exp > 0 else 0.0
         p_out = int(df["canonical_outlet_id"].nunique())
         p_so = round(float(df["stockout_rate"].mean() * 100.0), 2) if len(df) else 0.0
         pairs = [
             ("Tổng Doanh thu thuần (VNĐ)", p_rev, dk["net_revenue_vnd"], False),
-            ("Tổng Lượt viếng thăm sạch", p_vis, dk["actual_visits"], False),
+            ("Tổng Số đơn hàng", p_ord, dk["orders_count"], False),
             ("Tỷ lệ đạt kế hoạch viếng thăm (%)", p_comp, dk["compliance_pct"], True),
-            ("Số điểm bán chuẩn hóa", p_out, dk["canonical_outlets"], False),
             ("Tổng giá trị hàng trả lại (VNĐ)", p_ret, dk["return_vnd"], False),
             ("Tỷ lệ hết hàng TB kho NPP (%)", p_so, dk["avg_stockout_pct"], True),
+            ("Số điểm bán chuẩn hóa", p_out, dk["canonical_outlets"], False),
         ]
     else:
         dk = dash["kpis"]
