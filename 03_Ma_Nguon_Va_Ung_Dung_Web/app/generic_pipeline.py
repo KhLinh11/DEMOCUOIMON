@@ -304,6 +304,8 @@ def analyze_generic_dataset(file_paths: List[Path], session_name: str, session_i
     else:
         work["_stockout"] = 0.0
 
+    work["_ym"] = pd.to_datetime(work["_clean_date"], errors="coerce").dt.strftime("%Y-%m").fillna("Khác")
+
     # Save cleaned parquet for AI Agent & Dashboard
     clean_p = CUSTOM_WORK_DIR / f"{session_id}_clean.parquet"
     work.to_parquet(clean_p, index=False)

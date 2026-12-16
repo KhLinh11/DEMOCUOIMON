@@ -12,7 +12,7 @@ import duckdb
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from config_paths import BG_DIRS, DIR_MODELS, DIR_OUTPUTS, DIR_PARQUET, ensure_dirs
-from app.main import get_dashboard_summary, list_reports
+from app.main import _resolve_session, _run_session_dashboard_query
 from app.generic_pipeline import analyze_generic_dataset, ensure_sample_retail_2t
 
 STATIC_DATA_DIR = Path(__file__).resolve().parent.parent / "app" / "static" / "data"
@@ -34,8 +34,13 @@ def main():
     bg5 = _read_json("bg5_diagnostics.json")
     bg7 = _read_json("bg7_eval_results.json")
     bg8_10 = _read_json("bg8_bg9_bg10.json")
-    dash = get_dashboard_summary(force_fmcg=True)
-    reports = list_reports()
+    dash = _run_session_dashboard_query(_resolve_session("preset_vnm_da07"), {})
+    reports = []
+    for key, d in BG_DIRS.items():
+        if d.exists():
+            for fp in sorted(d.iterdir()):
+                if fp.is_file():
+                    reports.append({"bg": key, "name": fp.name, "size_kb": round(fp.stat().st_size / 1024, 1)})
     sample_retail_2t = analyze_generic_dataset(ensure_sample_retail_2t(), "Case mẫu: Bán lẻ Tổng hợp (2 bảng)", "sample_retail_2t")
 
     # Also precompute lightweight summary tables for client-side Agent queries on Vercel
