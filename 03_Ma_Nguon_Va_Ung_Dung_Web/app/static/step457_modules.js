@@ -1146,23 +1146,23 @@
           <defs><marker id="arr4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" fill="#4f46e5"/></marker></defs>
           <rect x="10" y="10" width="900" height="58" rx="10" fill="#f5f3ff" stroke="#ddd6fe"/>
           <text x="24" y="43" font-size="11.5" font-weight="800" fill="#4c1d95">Làn 1 · Hệ thống BI</text>
-          <rect x="170" y="20" width="210" height="38" rx="8" fill="#ffffff" stroke="#7c3aed" stroke-width="1.5"/>
-          <text x="275" y="43" text-anchor="middle" font-size="11" font-weight="700" fill="#1e293b">Cảnh báo NPP07 hết hàng 60,5%</text>
+          <rect x="170" y="20" width="240" height="38" rx="8" fill="#ffffff" stroke="#7c3aed" stroke-width="1.5"/>
+          <text x="290" y="43" text-anchor="middle" font-size="11" font-weight="700" fill="#1e293b">Cảnh báo NPP07 hết hàng 60,5%</text>
           <rect x="10" y="74" width="900" height="58" rx="10" fill="#eff6ff" stroke="#bfdbfe"/>
           <text x="24" y="107" font-size="11.5" font-weight="800" fill="#1e3a8a">Làn 2 · GSBH &amp; HITL</text>
-          <rect x="330" y="84" width="205" height="38" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/>
-          <text x="432" y="107" text-anchor="middle" font-size="11" font-weight="700" fill="#1e293b">Xác nhận thiếu kho lạnh &amp; duyệt bổ sung</text>
+          <rect x="290" y="84" width="310" height="38" rx="8" fill="#ffffff" stroke="#2563eb" stroke-width="1.5"/>
+          <text x="445" y="107" text-anchor="middle" font-size="11" font-weight="700" fill="#1e293b">Xác nhận thiếu kho lạnh &amp; duyệt bổ sung</text>
           <rect x="10" y="138" width="900" height="58" rx="10" fill="#ecfdf5" stroke="#a7f3d0"/>
           <text x="24" y="171" font-size="11.5" font-weight="800" fill="#065f46">Làn 3 · Cung ứng NPP</text>
-          <rect x="500" y="148" width="200" height="38" rx="8" fill="#ffffff" stroke="#10b981" stroke-width="1.5"/>
-          <text x="600" y="171" text-anchor="middle" font-size="11" font-weight="700" fill="#1e293b">Điều xe lạnh bù hàng trong 24–48h</text>
+          <rect x="500" y="148" width="290" height="38" rx="8" fill="#ffffff" stroke="#10b981" stroke-width="1.5"/>
+          <text x="645" y="171" text-anchor="middle" font-size="11" font-weight="700" fill="#1e293b">Điều xe lạnh bù hàng trong 24–48h</text>
           <rect x="10" y="202" width="900" height="54" rx="10" fill="#fffbeb" stroke="#fde68a"/>
           <text x="24" y="233" font-size="11.5" font-weight="800" fill="#92400e">Làn 4 · Kiểm định KPI</text>
-          <rect x="680" y="210" width="215" height="38" rx="8" fill="#ffffff" stroke="#d97706" stroke-width="1.5"/>
-          <text x="787" y="233" text-anchor="middle" font-size="11" font-weight="700" fill="#1e293b">Đo lại tồn kho &lt; 3% &amp; phục hồi DS</text>
-          <path d="M 380 39 L 432 39 L 432 84" fill="none" stroke="#4f46e5" stroke-width="2" marker-end="url(#arr4)"/>
-          <path d="M 535 103 L 600 103 L 600 148" fill="none" stroke="#4f46e5" stroke-width="2" marker-end="url(#arr4)"/>
-          <path d="M 700 167 L 787 167 L 787 210" fill="none" stroke="#4f46e5" stroke-width="2" marker-end="url(#arr4)"/>
+          <rect x="650" y="210" width="250" height="38" rx="8" fill="#ffffff" stroke="#d97706" stroke-width="1.5"/>
+          <text x="775" y="233" text-anchor="middle" font-size="11" font-weight="700" fill="#1e293b">Đo lại tồn kho &lt; 3% &amp; phục hồi doanh số</text>
+          <path d="M 410 39 L 440 39 L 440 84" fill="none" stroke="#4f46e5" stroke-width="2" marker-end="url(#arr4)"/>
+          <path d="M 600 103 L 640 103 L 640 148" fill="none" stroke="#4f46e5" stroke-width="2" marker-end="url(#arr4)"/>
+          <path d="M 790 167 L 820 167 L 820 210" fill="none" stroke="#4f46e5" stroke-width="2" marker-end="url(#arr4)"/>
         </svg>`,
       },
     ];

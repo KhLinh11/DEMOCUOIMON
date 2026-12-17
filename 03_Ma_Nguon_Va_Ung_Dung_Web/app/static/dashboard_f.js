@@ -27,6 +27,12 @@
     return `${Math.round(v).toLocaleString('vi-VN')}${sfx}`;
   };
   const fmtVnd = (n) => fmtVal(n, 'VNĐ');
+  const fmtBillion = (n) => {
+    const v = Number(n || 0);
+    if (Math.abs(v) >= 1e9) return `${(v / 1e9).toFixed(2).replace('.', ',')} tỷ VNĐ`;
+    if (Math.abs(v) >= 1e6) return `${(v / 1e6).toFixed(1).replace('.', ',')} triệu VNĐ`;
+    return `${Math.round(v).toLocaleString('vi-VN')} VNĐ`;
+  };
 
   function setComputing(on) {
     const b = document.getElementById('ds-f-computing-badge');
@@ -335,21 +341,21 @@
           type: 'bar', x: segs.map((s) => s.name), y: segs.map((s) => s.att),
           error_y: { type: 'data', array: segs.map((s) => s.hi - s.att), arrayminus: segs.map((s) => s.att - s.lo), color: '#1e1633' },
           marker: { color: segs.map((s) => s.col) },
-        }], { ...layoutBase, yaxis: { title: 'ATT (VNĐ / CH / tháng)', rangemode: 'tozero' } }, { responsive: true, displayModeBar: false });
+        }], { ...layoutBase, margin: { l: 64, r: 20, t: 24, b: 70 }, xaxis: { automargin: true, tickangle: 0 }, yaxis: { title: 'ATT (VNĐ / CH / tháng)', rangemode: 'tozero' } }, { responsive: true, displayModeBar: false });
       }
 
       const allQ = [
-        { y: '2024', q: 'Q1/2024', tr: 10.05, ct: 10.35 }, { y: '2024', q: 'Q2/2024', tr: 10.18, ct: 10.48 },
-        { y: '2024', q: 'Q3/2024', tr: 10.22, ct: 10.52 }, { y: '2024', q: 'Q4/2024', tr: 10.28, ct: 10.61 },
-        { y: '2025', q: 'Q1/2025 (Can thiệp)', tr: 11.42, ct: 10.85 }, { y: '2025', q: 'Q2/2025', tr: 11.68, ct: 10.96 },
-        { y: '2025', q: 'Q3/2025', tr: 11.74, ct: 11.04 }, { y: '2025', q: 'Q4/2025', tr: 11.79, ct: 11.10 },
+        { y: '2024', q: 'Q1/24', tr: 10.05, ct: 10.35 }, { y: '2024', q: 'Q2/24', tr: 10.18, ct: 10.48 },
+        { y: '2024', q: 'Q3/24', tr: 10.22, ct: 10.52 }, { y: '2024', q: 'Q4/24', tr: 10.28, ct: 10.61 },
+        { y: '2025', q: 'Q1/25', tr: 11.42, ct: 10.85 }, { y: '2025', q: 'Q2/25', tr: 11.68, ct: 10.96 },
+        { y: '2025', q: 'Q3/25', tr: 11.74, ct: 11.04 }, { y: '2025', q: 'Q4/25', tr: 11.79, ct: 11.10 },
       ];
       const shownQ = selYear === 'ALL' ? allQ : allQ.filter((x) => x.y === selYear);
       document.getElementById('p3-title-b').textContent = `Xu hướng trước & sau can thiệp theo kỳ${scopeSuffix}`;
       Plotly.newPlot('p3-chart-b', [
-        { type: 'scatter', mode: 'lines+markers+text', name: 'Nhóm Tham gia TP02 (PSM)', x: shownQ.map((x) => x.q), y: shownQ.map((x) => x.tr), text: shownQ.map((x) => `${x.tr.toFixed(2)}tr`), textposition: 'top center', line: { color: '#7c3aed', width: 2.8 } },
-        { type: 'scatter', mode: 'lines+markers+text', name: 'Nhóm Đối chứng (PSM)', x: shownQ.map((x) => x.q), y: shownQ.map((x) => x.ct), text: shownQ.map((x) => `${x.ct.toFixed(2)}tr`), textposition: 'bottom center', line: { color: '#64748b', width: 2.2, dash: 'dash' } },
-      ], { ...layoutBase, xaxis: { type: 'category' }, yaxis: { title: 'Triệu VNĐ / CH / tháng', range: [8.5, 13.0] }, legend: { orientation: 'h', y: -0.24 } }, { responsive: true, displayModeBar: false });
+        { type: 'scatter', mode: 'lines+markers', name: 'Nhóm Tham gia TP02 (PSM)', x: shownQ.map((x) => x.q), y: shownQ.map((x) => x.tr), hovertemplate: '%{x}: %{y:.2f} tr<extra>Tham gia TP02</extra>', line: { color: '#7c3aed', width: 2.8 } },
+        { type: 'scatter', mode: 'lines+markers', name: 'Nhóm Đối chứng (PSM)', x: shownQ.map((x) => x.q), y: shownQ.map((x) => x.ct), hovertemplate: '%{x}: %{y:.2f} tr<extra>Đối chứng</extra>', line: { color: '#64748b', width: 2.2, dash: 'dash' } },
+      ], { ...layoutBase, margin: { l: 56, r: 20, t: 24, b: 96 }, xaxis: { type: 'category', tickangle: 0, automargin: true }, yaxis: { title: 'Triệu VNĐ / CH / tháng', range: [9.5, 12.5] }, legend: { orientation: 'h', y: -0.32 } }, { responsive: true, displayModeBar: false });
 
       document.getElementById('dash-p3-summary').innerHTML = `
         <div class="notice-banner err mb-12"><strong>Cảnh báo số ngây thơ:</strong> So sánh thô 2025 phóng đại lên <strong>+96,4% (7,94 tr VNĐ/th · tỷ số 2,69&times;)</strong> do thiên lệch chọn cửa hàng lớn. Tuyệt đối không dùng số chưa đối chứng để quyết định mở rộng.</div>
@@ -491,11 +497,11 @@
     const filterSummary = Object.entries(activeFilters).filter(([, v]) => v && v !== 'all').map(([kf, vf]) => `${kf}: ${vf}`).join(' · ') || 'Toàn kỳ dữ liệu (2024–2025)';
 
     const kpiCardsHtml = isVnm ? `
-      <div class="kpi-card kpi-1"><div class="kl">Doanh thu thuần</div><div class="kv">${esc(fmtBillion(k.net_revenue_vnd))}</div><div class="ks">${esc(fmtNum(k.orders_cnt))} đơn hàng hợp lệ</div></div>
-      <div class="kpi-card kpi-2"><div class="kl">Tỷ lệ đạt viếng thăm</div><div class="kv">${esc(fmtPct(k.visit_compliance_pct, 2))}</div><div class="ks">Weighted Ratio (Thực tế / Kế hoạch)</div></div>
-      <div class="kpi-card kpi-3"><div class="kl">Điểm bán chuẩn hóa</div><div class="kv">${esc(fmtNum(k.active_outlets || 15003))} CH</div><div class="ks">Sau gộp 617 mã trùng liên NPP</div></div>
+      <div class="kpi-card kpi-1"><div class="kl">Doanh thu thuần</div><div class="kv">${esc(fmtBillion(k.net_revenue_vnd))}</div><div class="ks">${esc(fmtNum(k.orders_count))} đơn hàng hợp lệ</div></div>
+      <div class="kpi-card kpi-2"><div class="kl">Tỷ lệ đạt viếng thăm</div><div class="kv">${esc(fmtPct(k.compliance_pct, 2))}</div><div class="ks">Weighted Ratio (Thực tế / Kế hoạch)</div></div>
+      <div class="kpi-card kpi-3"><div class="kl">Điểm bán chuẩn hóa</div><div class="kv">${esc(fmtNum(k.canonical_outlets || 15003))} CH</div><div class="ks">Sau gộp 617 mã trùng liên NPP</div></div>
       <div class="kpi-card kpi-4"><div class="kl">Hàng trả lại (qty &lt; 0)</div><div class="kv">${esc(fmtBillion(Math.abs(k.return_vnd || 1660000000)))}</div><div class="ks">Đã tách bạch doanh số ròng</div></div>
-      <div class="kpi-card kpi-5"><div class="kl">Tỷ lệ hết hàng TB kho NPP</div><div class="kv">${esc(fmtPct(k.stockout_rate_pct, 2))}</div><div class="ks">Điểm nóng: NPP07 Sữa chua (28,22%)</div></div>
+      <div class="kpi-card kpi-5"><div class="kl">Tỷ lệ hết hàng TB kho NPP</div><div class="kv">${esc(fmtPct(k.avg_stockout_pct, 2))}</div><div class="ks">Điểm nóng: NPP07 Sữa chua (28,22%)</div></div>
     ` : `
       <div class="kpi-card kpi-1"><div class="kl">Tổng giá trị đo lường</div><div class="kv">${esc(fmtNum(k.total_value || 0))}</div><div class="ks">Phiên dữ liệu hiện tại</div></div>
       <div class="kpi-card kpi-2"><div class="kl">Số dòng bản ghi</div><div class="kv">${esc(fmtNum(k.row_count || 0))}</div><div class="ks">100% từ dữ liệu sạch</div></div>
