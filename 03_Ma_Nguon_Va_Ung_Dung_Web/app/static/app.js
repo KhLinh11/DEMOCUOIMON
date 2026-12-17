@@ -1,5 +1,5 @@
-/* DECISION STUDIO — 7-Step Multi-Enterprise Orchestrator (v17)
-   Preserves 100% of Landing + Steps 1–3 · Connects Steps 4 (BG4), 5 (BG5), 6 (DecisionDashboardF) & 7 (5-Tab BG7–BG10)
+/* DECISION STUDIO — 7-Step Multi-Enterprise Orchestrator (v19)
+   Unified Single Source of Truth · Step 1 Critique State Propagation · Steps 1–7 & Modals
 */
 const WORKFLOW_STEPS = [
   { num: 1, title: 'Bối cảnh & Kế hoạch', sub: 'Phạm vi · Kế hoạch', requiresData: false },
@@ -8,7 +8,7 @@ const WORKFLOW_STEPS = [
   { num: 4, title: 'Mô hình & Kiểm định', sub: 'PSM+DiD · Phân nhóm', requiresData: true },
   { num: 5, title: 'Phân tích & Chẩn đoán', sub: 'Biểu đồ · Nguyên nhân', requiresData: true },
   { num: 6, title: 'Dashboard Điều hành', sub: '3 Trang · Đối soát', requiresData: true },
-  { num: 7, title: 'Chiến lược & AI Agent', sub: 'Đề xuất · AI Agent', requiresData: true },
+  { num: 7, title: 'Trợ lý AI & Chiến lược', sub: 'Đề xuất · AI Agent', requiresData: true },
 ];
 
 let currentSessionId = 'empty';
@@ -20,13 +20,15 @@ let step1PlanData = null;
 let step1PlanOriginal = null;
 let step1QFilter = 'ALL';
 let step2FilesCache = [];
+let step2OverviewCache = null;
 let step3AuditCache = null;
 let chartOptionsCache = null;
 let s3SelectedChartType = null;
 let s3LastTableRows = [];
 let s3LastChartTitle = 'Bảng Số liệu Chi tiết Biểu đồ';
 
-const CRITIQUE_STORAGE_KEY = 'ds_v17_step1_critique_log';
+const CRITIQUE_STORAGE_KEY = 'ds_v19_step1_critique_log';
+const CRITIQUE_RULES_KEY = 'ds_v19_applied_critique_rules';
 mermaid.initialize({ startOnLoad: false, theme: 'default', securityLevel: 'loose' });
 
 const fmtNum = (n) => (n === null || n === undefined || isNaN(n)) ? '—' : Number(n).toLocaleString('vi-VN');
@@ -43,12 +45,14 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '
 
 let toastTimer = null;
 function showToast(msg) {
-  const el = document.getElementById('toast-bar');
-  if (!el) return;
-  el.textContent = msg;
-  el.classList.remove('hidden');
+  const box = document.getElementById('toast-box');
+  const txt = document.getElementById('toast-box-text');
+  if (!box) return;
+  if (txt) txt.textContent = msg;
+  else box.textContent = msg;
+  box.classList.remove('hidden');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.add('hidden'), 3400);
+  toastTimer = setTimeout(() => box.classList.add('hidden'), 3600);
 }
 window.showToast = showToast;
 window.getCurrentSessionId = () => currentSessionId;
@@ -103,9 +107,9 @@ function renderStepperAndFooters() {
     if (n === 7) {
       rightHtml = `
         <div class="btn-row">
-          <button type="button" class="btn btn-pastel btn-sm" onclick="Step7Manager.downloadDeliverable(3)">Tải Báo cáo (.MD)</button>
+          <button type="button" class="btn btn-pastel btn-sm" onclick="Step7Manager.downloadDeliverable('minto_report')">Tải Báo cáo Minto (PDF)</button>
           <button type="button" class="btn btn-pastel btn-sm" onclick="DecisionDashboardF.exportOutput('dashboard-html')">Tải Dashboard (.HTML)</button>
-          <button type="button" class="btn btn-primary btn-sm" onclick="Step7Manager.downloadAllZip()">Tải Gói đầy đủ (.ZIP)</button>
+          <button type="button" class="btn btn-primary btn-sm" onclick="Step7Manager.downloadAllZip()">Tải Gói đầy đủ 6 tệp (.ZIP)</button>
         </div>`;
     } else if (next) {
       rightHtml = `<button type="button" class="btn btn-primary" onclick="goToStep(${next.num})">Chuyển sang Bước ${next.num}: ${esc(next.title)} &rarr;</button>`;
@@ -148,11 +152,44 @@ function updateSessionBadge() {
 
 function clearDatasetViews() {
   step2FilesCache = [];
+  step2OverviewCache = null;
   step3AuditCache = null;
   chartOptionsCache = null;
   s3SelectedChartType = null;
   s3LastTableRows = [];
 }
+
+/* ---- Modal Nạp / Đổi Dữ liệu Doanh nghiệp (#data-upload-modal) ---- */
+function openDataUploadModal() {
+  const modal = document.getElementById('data-upload-modal');
+  const statusEl = document.getElementById('upload-modal-status');
+  if (statusEl) {
+    statusEl.innerHTML = currentSessionId === 'empty'
+      ? '<strong>Trạng thái hiện tại:</strong> Chưa nạp dữ liệu doanh nghiệp nào.'
+      : `<strong>Đang mở phiên:</strong> ${esc(currentCaseLabel)} (<code>${esc(currentSessionId)}</code>)`;
+  }
+  modal?.classList.remove('hidden');
+}
+function closeDataUploadModal() {
+  document.getElementById('data-upload-modal')?.classList.add('hidden');
+}
+async function handleModalFileUpload(files) {
+  if (!files || !files.length) return;
+  closeDataUploadModal();
+  await handleFileUpload(files);
+  if (currentStep !== 2) await goToStep(2, true);
+}
+async function restoreSampleFromModal(kind) {
+  closeDataUploadModal();
+  await loadSampleCase(kind);
+  if (currentStep === 4 || currentStep === 5 || currentStep === 6 || currentStep === 7) {
+    await goToStep(currentStep, true);
+  }
+}
+window.openDataUploadModal = openDataUploadModal;
+window.closeDataUploadModal = closeDataUploadModal;
+window.handleModalFileUpload = handleModalFileUpload;
+window.restoreSampleFromModal = restoreSampleFromModal;
 
 async function startFreshAnalysis() {
   document.getElementById('landing-screen').classList.add('hidden');
@@ -219,6 +256,33 @@ async function loadSampleCase(kind) {
   } catch (e) { showToast(`Lỗi nạp dữ liệu mẫu: ${e.message}`); }
 }
 
+function getAppliedCritiqueAdjustments() {
+  try {
+    const log = step1PlanData?.critique_log || JSON.parse(localStorage.getItem(CRITIQUE_STORAGE_KEY) || '[]');
+    return (log || []).filter((c) => {
+      const dec = String(c.decision || '').toLowerCase();
+      return dec.includes('sửa');
+    });
+  } catch (_) { return []; }
+}
+
+function renderCritiquePropagationBanner(step) {
+  const banner = document.getElementById('step-critique-prop-banner');
+  if (!banner) return;
+  if (step < 2) {
+    banner.classList.add('hidden');
+    return;
+  }
+  const applied = getAppliedCritiqueAdjustments();
+  if (!applied.length) {
+    banner.classList.add('hidden');
+    return;
+  }
+  const summary = applied.slice(0, 3).map((c) => `<code>${esc(c.id)}</code>: ${esc(c.fixed_in || c.rationale || c.gap)}`).join(' · ');
+  banner.innerHTML = `<strong>Đã áp dụng điều chỉnh từ Quyết định phản biện Bước 1 (${applied.length} mục):</strong> ${summary}`;
+  banner.classList.remove('hidden');
+}
+
 async function goToStep(step, force = false) {
   const stepMeta = WORKFLOW_STEPS.find((x) => x.num === step) || WORKFLOW_STEPS[0];
   const gateBanner = document.getElementById('step-data-gate-banner');
@@ -237,16 +301,34 @@ async function goToStep(step, force = false) {
   document.querySelectorAll('.step-panel').forEach((el) => el.classList.remove('active'));
   document.getElementById(`step-${step}`)?.classList.add('active');
   document.querySelectorAll('#stepper-bar .step-pill').forEach((el) => el.classList.toggle('active', Number(el.dataset.step) === step));
+
+  // Toggle Step 4-5 pill switcher in Sticky Header
+  const sw = document.getElementById('ds-s45-header-switcher');
+  if (sw) {
+    sw.classList.toggle('hidden', step !== 4 && step !== 5);
+    document.getElementById('ds-s45-tab-4')?.classList.toggle('active', step === 4);
+    document.getElementById('ds-s45-tab-5')?.classList.toggle('active', step === 5);
+  }
+
+  renderCritiquePropagationBanner(step);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 
   if (step === 1) await loadStep1Plan(false);
   if (step === 2) await loadStep2Ingestion();
   if (step === 3) await loadStep3Cleaning();
-  if (step === 4) await window.Step457Modules.mountStep4(currentSessionId, isPresetVnm);
-  if (step === 5) await window.Step457Modules.mountStep5(currentSessionId, isPresetVnm);
+  if (step === 4) {
+    const res = await apiGet(`/api/step3/econometrics?session_id=${encodeURIComponent(currentSessionId)}`);
+    window.Step45Renderer?.renderStep4(res.data || {}, isPresetVnm);
+  }
+  if (step === 5) {
+    const res = await apiGet(`/api/step3/econometrics?session_id=${encodeURIComponent(currentSessionId)}`);
+    window.Step45Renderer?.renderStep5(res.data || {}, isPresetVnm);
+  }
   if (step === 6) await window.DecisionDashboardF.mount(currentSessionId, isPresetVnm);
-  if (step === 7) window.Step457Modules.mountStep7();
+  if (step === 7) window.Step7Manager?.init(currentSessionId, isPresetVnm, apiPost);
 }
+window.goStep = goToStep;
+window.goToStep = goToStep;
 
 function toggleSection(id, btn) {
   const el = document.getElementById(id);
@@ -262,7 +344,7 @@ function toggleSection(id, btn) {
   }
 }
 
-/* ==================== BƯỚC 1: BỐI CẢNH & KẾ HOẠCH (HẠNG MỤC A) ==================== */
+/* ==================== BƯỚC 1: BỐI CẢNH & KẾ HOẠCH PHÂN TÍCH ==================== */
 async function loadStep1Plan(forceFromFile = false) {
   try {
     if (!step1PlanOriginal || forceFromFile) {
@@ -369,7 +451,7 @@ function renderStep1Critique() {
         </div>
         <div>
           <label class="field-label">Đã sửa ở</label>
-          <input type="text" class="input-sm" style="width:100%;" value="${esc(c.fixed_in || '')}" placeholder="VD: Bước 4 (BG4)" onchange="updateCritiqueField(${idx}, 'fixed_in', this.value)" />
+          <input type="text" class="input-sm" style="width:100%;" value="${esc(c.fixed_in || '')}" placeholder="VD: Bước 4 (Mô hình PSM+DiD)" onchange="updateCritiqueField(${idx}, 'fixed_in', this.value)" />
         </div>
       </div>
     </div>`).join('');
@@ -377,7 +459,9 @@ function renderStep1Critique() {
 }
 
 function saveCritiqueLocal() {
-  localStorage.setItem(CRITIQUE_STORAGE_KEY, JSON.stringify(step1PlanData.critique_log || []));
+  const log = step1PlanData.critique_log || [];
+  localStorage.setItem(CRITIQUE_STORAGE_KEY, JSON.stringify(log));
+  localStorage.setItem(CRITIQUE_RULES_KEY, JSON.stringify(log.filter((c) => String(c.decision || '').toLowerCase().includes('sửa'))));
   document.getElementById('s1-critique-storage-banner')?.classList.remove('hidden');
   renderStep1Critique();
 }
@@ -445,13 +529,29 @@ function resetCritiqueToFileJson() {
 }
 function exportAnalysisPlanMd() {
   const d = step1PlanData || {};
-  let md = `# KẾ HOẠCH PHÂN TÍCH — ${d.meta?.project_code || 'DA07'}\n\n${d.meta?.project_title || ''}\n\n## Câu hỏi Q1–Q8\n`;
-  (d.questions || []).forEach((q) => { md += `- **${q.id} (${q.category})**: ${q.question} — *PP:* ${q.method}\n`; });
-  md += '\n## Từ điển Chỉ số\n';
+  let md = `# BẢN KẾ HOẠCH PHÂN TÍCH — ${d.meta?.project_code || 'DECISION STUDIO'}\n\n${d.meta?.project_title || ''}\n\n## 1. Bối cảnh thị trường & đối thủ\n`;
+  (d.market_research || []).forEach((m) => { md += `- **${m.metric_name} (${m.year})**: ${m.value} — Nguồn: ${m.source_name}\n`; });
+  md += '\n## 2. Kế hoạch 8 Câu hỏi Kinh doanh (Q1–Q8)\n';
+  (d.questions || []).forEach((q) => { md += `- **${q.id}**: ${q.question} — *Giả thuyết:* ${q.hypothesis} — *PP:* ${q.method}\n`; });
+  md += '\n## 3. Từ điển Chỉ số Chuẩn hóa\n';
   (d.metrics || []).forEach((m) => { md += `- **${m.id} — ${m.name}**: \`${m.formula}\` (${m.unit})\n`; });
-  window.DecisionZip.downloadFile('BG1_Ke_Hoach_Phan_Tich.md', md, 'text/markdown;charset=utf-8');
-  showToast('Đã tải Bản kế hoạch (.MD).');
+  md += '\n## 4. Nhật ký Phản biện Kế hoạch\n';
+  (d.critique_log || []).forEach((c) => { md += `- **${c.id}**: ${c.gap} -> Quyết định: **${c.decision || 'Chưa chốt'}** (${c.rationale || '—'})\n`; });
+  window.DecisionZip.downloadFile('Ban_Ke_Hoach_Phan_Tich_Day_Du.md', md, 'text/markdown;charset=utf-8');
+  showToast('Đã tải Bản kế hoạch phân tích (.MD).');
 }
+function exportAnalysisPlanFull() {
+  window.DeliverablesBuilder?.exportStep1FullPlanReport(step1PlanData || {});
+}
+function exportStep2Exploration() {
+  if (!step2OverviewCache) {
+    showToast('Vui lòng nạp dữ liệu doanh nghiệp hoặc Chọn mẫu ở Bước 2 trước khi xuất báo cáo.');
+    return;
+  }
+  window.DeliverablesBuilder?.exportStep2ExplorationReport(step2OverviewCache, currentCaseLabel);
+}
+window.exportAnalysisPlanFull = exportAnalysisPlanFull;
+window.exportStep2Exploration = exportStep2Exploration;
 
 function renderStep1All() {
   const d = step1PlanData || {};
@@ -574,6 +674,7 @@ async function loadStep2Ingestion() {
   }
 
   const d = res.data;
+  step2OverviewCache = d;
   const files = d.files_profile || [];
   step2FilesCache = files;
   statusEl.innerHTML = `
@@ -621,18 +722,22 @@ async function loadStep2Ingestion() {
     if (ext) {
       extCard.classList.remove('hidden');
       document.getElementById('s1-ext').innerHTML = `
-        <h4>1. Thị trường sữa Việt Nam &amp; Doanh nghiệp (ext_01)</h4>
+        <h4>1. Thị trường sữa Việt Nam &amp; Kết quả Doanh nghiệp</h4>
         <div class="table-wrap mb-12"><table><thead><tr><th>Chỉ số</th><th>Năm</th><th>Giá trị</th><th>Nguồn chính thống</th><th>Độ tin cậy</th></tr></thead>
-        <tbody>${(ext.dairy_market || []).map((r) => `<tr><td>${esc(r.metric_name)}</td><td>${esc(r.year)}</td><td><strong>${esc(r.value)} ${esc(r.unit)}</strong></td><td><a href="${esc(r.official_url)}" target="_blank" rel="noopener">${esc(r.source_name)}</a></td><td><span class="badge badge-sky">${esc(r.reliability_level)}</span></td></tr>`).join('')}</tbody></table></div>
-        <h4>2. Lịch mùa vụ 2024–2025 (ext_02)</h4>
+        <tbody>${(ext.dairy_market || []).map((r) => `<tr><td>${esc(r.metric_name)}</td><td>${esc(r.year)}</td><td><strong>${esc(r.value)} ${esc(r.unit || '')}</strong></td><td><a href="${esc(r.official_url || '#')}" target="_blank" rel="noopener">${esc(r.source_name || 'Báo cáo chính thức')}</a></td><td><span class="badge badge-sky">${esc(r.reliability_level || 'Cao')}</span></td></tr>`).join('')}</tbody></table></div>
+        <h4>2. Lịch mùa vụ Tiêu dùng 2024–2025</h4>
         <div class="table-wrap mb-12"><table><thead><tr><th>Sự kiện</th><th>Thời gian</th><th>Tác động dự kiến</th><th>Nguồn</th></tr></thead>
-        <tbody>${(ext.seasonality_calendar || []).map((r) => `<tr><td><strong>${esc(r.event_code)}</strong> — ${esc(r.event_name)}</td><td>${esc(r.start_date)} → ${esc(r.end_date)}</td><td>${esc(r.expected_impact_on_sales)}</td><td><a href="${esc(r.official_url)}" target="_blank" rel="noopener">${esc(r.source_name)}</a></td></tr>`).join('')}</tbody></table></div>
-        <h4>3. Tài liệu học thuật DiD &amp; Matching (ext_03)</h4>
+        <tbody>${(ext.seasonality_calendar || []).map((r) => `<tr><td><strong>${esc(r.event_code)}</strong> — ${esc(r.event_name)}</td><td>${esc(r.start_date)} → ${esc(r.end_date)}</td><td>${esc(r.expected_impact_on_sales)}</td><td><a href="${esc(r.official_url || '#')}" target="_blank" rel="noopener">${esc(r.source_name || 'Cổng TTĐT Chính phủ')}</a></td></tr>`).join('')}</tbody></table></div>
+        <h4>3. Tài liệu học thuật về DiD &amp; Ghép cặp (Matching)</h4>
         <div class="table-wrap mb-12"><table><thead><tr><th>Tác giả &amp; Năm</th><th>Công trình (Link DOI)</th><th>Quy tắc áp dụng</th></tr></thead>
-        <tbody>${(ext.academic_refs || []).map((r) => `<tr><td>${esc(r.authors)} (${esc(r.year)})</td><td><a href="${esc(r.official_doi_or_url)}" target="_blank" rel="noopener">${esc(r.title)}</a></td><td>${esc(r.core_method_rule)}</td></tr>`).join('')}</tbody></table></div>
-        <h4>4. Đặc điểm địa bàn Tỉnh thí điểm — GSO (ext_04)</h4>
-        <div class="table-wrap"><table><thead><tr><th>Tỉnh / Thành</th><th class="num">Mật độ (/km²)</th><th class="num">Đô thị hóa (%)</th><th>Nguồn</th><th>Trạng thái</th></tr></thead>
-        <tbody>${(ext.province_demographics || []).map((r) => `<tr><td>${esc(r.province)}</td><td class="num">${r.population_density_per_km2 ?? 'Chờ bảng GSO'}</td><td class="num">${r.urbanization_rate_pct !== null && r.urbanization_rate_pct !== undefined ? r.urbanization_rate_pct + '%' : 'Chờ bảng GSO'}</td><td><a href="${esc(r.official_url)}" target="_blank" rel="noopener">${esc(r.source_name)}</a></td><td><span class="badge ${r.status === 'VERIFIED' ? 'badge-green' : (r.status === 'MISSING_GSO_VERIFY' ? 'badge-red' : 'badge-amber')}">${esc(r.status)}</span></td></tr>`).join('')}</tbody></table></div>`;
+        <tbody>${(ext.academic_refs || []).map((r) => `<tr><td>${esc(r.authors)} (${esc(r.year)})</td><td><a href="${esc(r.official_doi_or_url || '#')}" target="_blank" rel="noopener">${esc(r.title)}</a></td><td>${esc(r.core_method_rule)}</td></tr>`).join('')}</tbody></table></div>
+        <h4>4. Đặc điểm địa bàn Tỉnh thí điểm — Tổng cục Thống kê (GSO)</h4>
+        <div class="table-wrap"><table><thead><tr><th>Tỉnh / Thành phố</th><th class="num">Mật độ (/km²)</th><th class="num">Đô thị hóa (%)</th><th>Nguồn thống kê chính thức</th><th>Trạng thái</th></tr></thead>
+        <tbody>${(ext.province_demographics || []).map((r) => {
+          const srcName = (r.source_name && r.source_name !== 'undefined' && r.source_name !== 'null') ? r.source_name : 'Niên giám Thống kê — Tổng cục Thống kê (GSO)';
+          const srcUrl = (r.official_url && r.official_url.startsWith('http')) ? r.official_url : 'https://www.gso.gov.vn/';
+          return `<tr><td><strong>${esc(r.province)}</strong></td><td class="num">${r.population_density_per_km2 ?? 'Chờ bảng GSO'}</td><td class="num">${r.urbanization_rate_pct !== null && r.urbanization_rate_pct !== undefined ? r.urbanization_rate_pct + '%' : 'Chờ bảng GSO'}</td><td><a href="${esc(srcUrl)}" target="_blank" rel="noopener">${esc(srcName)}</a></td><td><span class="badge ${r.status === 'VERIFIED' ? 'badge-green' : (r.status === 'MISSING_GSO_VERIFY' ? 'badge-red' : 'badge-amber')}">${esc(r.status === 'VERIFIED' ? 'Đã xác thực' : (r.status === 'MISSING_GSO_VERIFY' ? 'Chờ bảng GSO' : 'Cần đối chiếu'))}</span></td></tr>`;
+        }).join('')}</tbody></table></div>`;
     } else { extCard.classList.add('hidden'); }
   } else {
     erdCard.classList.add('hidden');
@@ -771,31 +876,11 @@ function resetCleaningOptions() {
 }
 
 function exportStep2File(kind, fmt) {
-  const d = step3AuditCache || {};
-  let rows = [];
-  if (kind === 'cleaning-rules') {
-    rows = (d.detailed_issues || []).map((i, idx) => ({ rule_id: `DQ-${idx + 1}`, table: i.table, issue: i.issue, treatment: i.treatment, affected_rows: i.count, pct: i.pct }));
-  } else if (kind === 'quarantine-dataset') {
-    rows = (d.detailed_issues || []).map((i) => ({ source_table: i.table, dimension: i.dimension, reason: i.issue, rows_quarantined: i.count }));
-  } else if (kind === 'clean-dataset') {
-    rows = (d.before_after_tables || []).map((t) => ({ table: t.table, raw_rows: t.raw_rows, clean_rows: t.clean_rows, removed: t.removed_or_quarantined }));
-  } else {
-    rows = (d.five_dimensions || []).map((x) => ({ dimension: x.dimension, issue_count: x.issue_count, action: x.action }));
-  }
-  if (!rows.length) rows = [{ message: 'No rows available' }];
-  const fname = `${kind}_${currentSessionId}.${fmt}`;
-  if (fmt === 'xlsx' && window.XLSX) {
-    const ws = window.XLSX.utils.json_to_sheet(rows);
-    const wb = window.XLSX.utils.book_new();
-    window.XLSX.utils.book_append_sheet(wb, ws, 'Data');
-    window.XLSX.writeFile(wb, fname);
-    showToast(`Đã tải xuống ${fname}`);
+  if (window.DeliverablesBuilder?.exportStep3VietnameseFile) {
+    window.DeliverablesBuilder.exportStep3VietnameseFile(kind, fmt, step3AuditCache || {}, currentSessionId);
     return;
   }
-  const cols = Object.keys(rows[0]);
-  const csv = '\uFEFF' + [cols.join(','), ...rows.map((r) => cols.map((c) => JSON.stringify(r[c] ?? '')).join(','))].join('\n');
-  window.DecisionZip.downloadFile(fname.replace(/\.xlsx$/, '.csv'), csv, 'text/csv;charset=utf-8');
-  showToast(`Đã tải xuống ${fname}`);
+  showToast('Chưa tải mô-đun xuất tệp tiếng Việt.');
 }
 
 /* ==================== BƯỚC 5: SKILL 07 CHART STUDIO & TOP-LEVEL DATA TABLE MODAL ==================== */
@@ -899,32 +984,15 @@ async function renderStudioChart(prefix) {
   }
 }
 
-function openStep5DataTableModal() {
-  const bd = document.getElementById('data-table-modal-backdrop');
-  const md = document.getElementById('data-table-modal');
-  const ttl = document.getElementById('data-table-modal-title');
-  const body = document.getElementById('data-table-modal-body');
-  if (!bd || !md || !body) return;
-  ttl.textContent = s3LastChartTitle;
-  if (!s3LastTableRows.length) {
-    body.innerHTML = '<p class="muted">Chưa có bảng số liệu cho biểu đồ hiện tại.</p>';
-  } else {
-    const cols = Object.keys(s3LastTableRows[0]);
-    body.innerHTML = `<div class="table-wrap"><table><thead><tr>${cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${s3LastTableRows.map((r) => `<tr>${cols.map((c) => `<td>${esc(r[c])}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-  }
-  bd.classList.remove('hidden');
-  md.classList.remove('hidden');
-}
-function closeStep5DataTableModal() {
-  document.getElementById('data-table-modal-backdrop')?.classList.add('hidden');
-  document.getElementById('data-table-modal')?.classList.add('hidden');
-}
-
 function downloadPlotlyPng(divId, filename) {
   const el = document.getElementById(divId);
   if (el && el.data) Plotly.downloadImage(el, { format: 'png', width: 1200, height: 650, filename });
 }
 function exportChartCsv() {
+  if (window.Step5Studio?.downloadCsv) {
+    window.Step5Studio.downloadCsv();
+    return;
+  }
   if (window.DecisionStaticEngine && window.DecisionStaticEngine.isStaticMode()) {
     window.DecisionStaticEngine.exportFile('chart-csv');
     return;

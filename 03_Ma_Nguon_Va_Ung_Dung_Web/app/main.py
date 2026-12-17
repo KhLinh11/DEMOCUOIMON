@@ -68,6 +68,11 @@ def serve_static_engine_js():
     return FileResponse(str(STATIC_DIR / "static_engine.js"), media_type="application/javascript")
 
 
+@app.get("/deliverables_builder.js")
+def serve_deliverables_builder_js():
+    return FileResponse(str(STATIC_DIR / "deliverables_builder.js"), media_type="application/javascript")
+
+
 @app.get("/dashboard_f.js")
 def serve_dashboard_f_js():
     return FileResponse(str(STATIC_DIR / "dashboard_f.js"), media_type="application/javascript")
@@ -88,11 +93,21 @@ def serve_root_hero():
     return FileResponse(str(STATIC_DIR / "hero_3d.jpg"), media_type="image/jpeg")
 
 
+def _sanitize_nan(obj: Any) -> Any:
+    if isinstance(obj, float) and (obj != obj or obj in (float("inf"), float("-inf"))):
+        return None
+    if isinstance(obj, dict):
+        return {k: _sanitize_nan(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_sanitize_nan(x) for x in obj]
+    return obj
+
+
 def _read_json(path: Path) -> Optional[Dict[str, Any]]:
     if not path.exists():
         return None
     try:
-        return json.loads(path.read_text(encoding="utf-8"))
+        return _sanitize_nan(json.loads(path.read_text(encoding="utf-8")))
     except Exception:
         return None
 

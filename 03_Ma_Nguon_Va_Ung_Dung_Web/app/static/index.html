@@ -6,17 +6,15 @@
   <title>DECISION STUDIO — Nền tảng Phân tích Dữ liệu & AI Agent Đa Doanh Nghiệp</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=18" />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css?v=19" />
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/mermaid@10.9.1/dist/mermaid.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/papaparse@5.4.1/papaparse.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
 <body>
-  <!-- Inline Toast Notification -->
-  <div id="toast-bar" class="toast-bar hidden" role="status"></div>
-
   <!-- ==================== MÀN HÌNH 0: TRANG BÌA TỐI GIẢN ==================== -->
   <section id="landing-screen" class="landing-screen">
     <div class="landing-ambient">
@@ -83,8 +81,12 @@
           <span id="session-label">Chưa chọn dữ liệu</span>
         </div>
       </div>
+      <div id="ds-s45-header-switcher" class="ds-s45-switcher hidden" role="tablist" aria-label="Chuyển nhanh Bước 4 và Bước 5">
+        <button type="button" class="ds-s45-tab" id="ds-s45-tab-4" onclick="goStep(4)">Bước 4: Mô hình &amp; Kiểm định</button>
+        <button type="button" class="ds-s45-tab" id="ds-s45-tab-5" onclick="goStep(5)">Bước 5: Phân tích &amp; Chẩn đoán</button>
+      </div>
       <div class="gb-right">
-        <button type="button" class="btn btn-pastel btn-sm" onclick="switchOrUploadDataset()">Đổi / Tải dữ liệu khác</button>
+        <button type="button" class="btn btn-pastel btn-sm" onclick="openDataUploadModal()">Đổi / Tải dữ liệu khác</button>
       </div>
     </header>
 
@@ -92,34 +94,37 @@
     <nav class="stepper-bar" id="stepper-bar"></nav>
 
     <main class="workspace-main">
-      <!-- Banner cảnh báo khi vào Bước 3-7 chưa nạp dữ liệu (không dùng alert) -->
+      <!-- Banner cảnh báo khi vào Bước 3-7 chưa nạp dữ liệu -->
       <div id="step-data-gate-banner" class="notice-banner warn mb-16 hidden"></div>
+      <!-- Banner đồng bộ Quyết định Phản biện từ Bước 1 -->
+      <div id="step-critique-prop-banner" class="notice-banner info mb-16 hidden"></div>
 
-      <!-- ==================== BƯỚC 1: BỐI CẢNH & KẾ HOẠCH (HẠNG MỤC A) — GIỮ NGUYÊN 100% ==================== -->
+      <!-- ==================== BƯỚC 1: BỐI CẢNH & KẾ HOẠCH PHÂN TÍCH ==================== -->
       <section id="step-1" class="step-panel active">
         <div class="panel-header">
           <div>
             <span class="step-tag" data-step-tag="1"></span>
-            <h2>Bối cảnh &amp; Kế hoạch Phân tích (Hạng mục A)</h2>
+            <h2>Bối cảnh &amp; Kế hoạch Phân tích</h2>
           </div>
           <div class="btn-row">
-            <button type="button" class="btn btn-ghost btn-sm" onclick="loadStep1Plan(true)">Tải lại JSON kế hoạch</button>
-            <button type="button" class="btn btn-primary btn-sm" onclick="exportAnalysisPlanMd()">Tải Bản kế hoạch (.MD)</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="loadStep1Plan(true)">Tải lại kế hoạch</button>
+            <button type="button" class="btn btn-pastel btn-sm" onclick="exportAnalysisPlanMd()">Tải Markdown (.MD)</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="exportAnalysisPlanFull()">Tải Bản kế hoạch phân tích (PDF / A4)</button>
           </div>
         </div>
 
         <div class="notice-banner info mb-16">
-          <strong>Bước này chưa dùng dữ liệu doanh nghiệp: chỉ lập kế hoạch.</strong>
+          <strong>Bước này chưa dùng dữ liệu doanh nghiệp: chỉ lập kế hoạch và chuẩn hóa công thức kiểm chứng.</strong>
           <span id="s1-plan-meta" class="muted" style="margin-left:8px;"></span>
         </div>
 
         <div id="s1-plan-empty-banner" class="notice-banner warn mb-16 hidden">
-          <strong>Chưa có nội dung kế hoạch.</strong> Hãy cập nhật tệp <code>data/analysis_plan.json</code> đúng schema rồi bấm <em>"Tải lại JSON kế hoạch"</em>.
+          <strong>Chưa có nội dung kế hoạch.</strong> Hãy cập nhật tệp <code>data/analysis_plan.json</code> đúng cấu trúc rồi bấm <em>"Tải lại kế hoạch"</em>.
         </div>
 
         <div class="card mb-16" id="s1-acceptance-card">
           <div class="chart-toolbar-head">
-            <h3>KIỂM TRA NGHIỆM THU HẠNG MỤC A</h3>
+            <h3>KIỂM TRA NGHIỆM THU BẢN KẾ HOẠCH</h3>
             <span id="s1-acceptance-badge" class="badge badge-amber">Đang kiểm tra...</span>
           </div>
           <div id="s1-acceptance-body" class="mt-12"></div>
@@ -156,8 +161,8 @@
 
         <div class="card mt-16">
           <div class="chart-toolbar-head">
-            <h3>Từ điển chỉ số</h3>
-            <input type="text" id="s1-metrics-search" class="input-sm" placeholder="Tìm theo tên, id, công thức, câu Q..." oninput="renderStep1MetricsTable()" />
+            <h3>Từ điển chỉ số chuẩn hóa</h3>
+            <input type="text" id="s1-metrics-search" class="input-sm" placeholder="Tìm theo tên, mã, công thức, câu Q..." oninput="renderStep1MetricsTable()" />
           </div>
           <div id="s1-plan-metrics" class="table-wrap mt-12"></div>
         </div>
@@ -166,18 +171,17 @@
           <div class="chart-toolbar-head">
             <div>
               <h3>Nhật ký phản biện kế hoạch</h3>
-              <p class="muted" style="margin-top:2px;">AI rà soát lỗ hổng cho đề xuất phía trên &rarr; Bạn tự chọn <strong>Giữ nguyên</strong> (tiếp tục các bước sau) hoặc <strong>Sửa / Sửa một phần</strong> và ghi lý do.</p>
+              <p class="muted" style="margin-top:2px;">AI rà soát lỗ hổng cho đề xuất phía trên &rarr; Chọn <strong>Giữ nguyên</strong> hoặc <strong>Sửa / Sửa một phần</strong> và ghi lý do (quyết định sửa tự đồng bộ sang Bước 2–7).</p>
             </div>
             <div class="btn-row">
               <button type="button" class="btn btn-pastel btn-sm" id="s1-btn-add-critique" onclick="addCritiqueRow()">+ Thêm lỗ hổng</button>
               <button type="button" class="btn btn-primary btn-sm" id="s1-btn-import-ai" onclick="openCritiqueImportModal()">Nhập kết quả từ AI</button>
-              <button type="button" class="btn btn-pastel btn-sm" id="s1-btn-export-json" onclick="exportUpdatedAnalysisPlanJson()">Tải analysis_plan.json đã cập nhật</button>
-              <button type="button" class="btn btn-ghost btn-sm" id="s1-btn-reset-json" onclick="resetCritiqueToFileJson()">Dùng lại bản trong file JSON</button>
+              <button type="button" class="btn btn-pastel btn-sm" id="s1-btn-export-json" onclick="exportUpdatedAnalysisPlanJson()">Tải tệp JSON kế hoạch</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="s1-btn-reset-json" onclick="resetCritiqueToFileJson()">Khôi phục bản gốc</button>
             </div>
           </div>
-          <p class="muted mt-6" style="font-size:0.79rem;">Sau khi chốt hết quyết định, hãy thay file <code>data/analysis_plan.json</code> bằng file vừa tải rồi deploy lại để mọi người cùng thấy.</p>
           <div id="s1-critique-storage-banner" class="notice-banner warn mt-12 hidden">
-            <strong>Đang dùng bản chỉnh sửa trong trình duyệt.</strong> Mọi thay đổi được lưu tự động để không mất khi tải lại trang; bấm <em>"Dùng lại bản trong file JSON"</em> để khôi phục bản gốc.
+            <strong>Đang dùng bản chỉnh sửa trong phiên hiện tại.</strong> Các quyết định <em>Sửa / Sửa một phần</em> tự động đồng bộ sang Bước 2–7.
           </div>
           <div id="s1-critique-summary" class="critique-summary-strip mt-12"></div>
           <div id="s1-plan-critique" class="critique-card-list mt-12"></div>
@@ -191,8 +195,7 @@
           </div>
           <div class="drawer-body">
             <p class="muted" style="margin-top:0;">
-              Dán mảng JSON <code>[{"id","gap","raised_by","affects",...}]</code> hoặc đối tượng có khóa <code>"critique_log"</code>, hoặc chọn tệp <code>.json</code>.
-              Các dòng nhập sẽ được <strong>thêm vào</strong> bảng hiện tại (không ghi đè), và các ô <strong>Quyết định</strong>, <strong>Lý do</strong>, <strong>Đã sửa ở</strong> luôn để trống để đội tự quyết định.
+              Dán mảng JSON <code>[{"id","gap","raised_by","affects",...}]</code> hoặc chọn tệp <code>.json</code> để bổ sung vào bảng phản biện.
             </p>
             <div class="mt-12">
               <label class="field-label" for="s1-critique-import-file">Chọn tệp .json (tùy chọn)</label>
@@ -200,7 +203,7 @@
             </div>
             <div class="mt-12">
               <label class="field-label" for="s1-critique-import-textarea">Nội dung JSON phản biện từ AI</label>
-              <textarea id="s1-critique-import-textarea" class="critique-import-textarea" rows="10" placeholder='[{"id":"C1","gap":"Chưa kiểm tra...","raised_by":"Claude","affects":["Q5","metric:program_effect_att"]}]'></textarea>
+              <textarea id="s1-critique-import-textarea" class="critique-import-textarea" rows="10" placeholder='[{"id":"C1","gap":"Chưa kiểm tra...","raised_by":"AI Reviewer","affects":["Q5"]}]'></textarea>
             </div>
             <div id="s1-critique-import-error" class="notice-banner err mt-12 hidden"></div>
             <div class="btn-row mt-16" style="justify-content:flex-end;">
@@ -213,14 +216,17 @@
         <div class="step-footer-nav mt-20" data-step-nav="1"></div>
       </section>
 
-      <!-- ==================== BƯỚC 2: TIẾP NHẬN & TÍCH HỢP DỮ LIỆU — GIỮ NGUYÊN 100% ==================== -->
+      <!-- ==================== BƯỚC 2: TIẾP NHẬN & TÍCH HỢP DỮ LIỆU ==================== -->
       <section id="step-2" class="step-panel">
         <div class="panel-header">
           <div>
             <span class="step-tag" data-step-tag="2"></span>
             <h2>Tiếp nhận &amp; Tích hợp Dữ liệu Đa bảng</h2>
           </div>
-          <button type="button" class="btn btn-ghost btn-sm" onclick="switchOrUploadDataset()">Xóa dữ liệu phiên hiện tại</button>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-export-step2-report" onclick="exportStep2Exploration()">Tải Báo cáo Khám phá Dữ liệu (3 Phần · PDF)</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="switchOrUploadDataset()">Xóa dữ liệu phiên hiện tại</button>
+          </div>
         </div>
 
         <div class="grid-2">
@@ -253,7 +259,7 @@
                 <span class="badge badge-purple">Mẫu 1 · Quy mô lớn (Có chương trình đối chứng)</span>
                 <h4>Kênh Phân phối Truyền thống — Vinamilk</h4>
               </div>
-              <p class="muted"><strong>9 bảng · 3.836.789 dòng</strong> kèm 4 bảng dữ liệu ngoài chuẩn hóa. Kích hoạt mô-đun nhân quả PSM + DiD + Placebo, tối ưu tuyến và Dashboard 3 trang.</p>
+              <p class="muted"><strong>9 bảng · 3.836.789 dòng</strong> kèm 4 bảng dữ liệu ngoài chuẩn hóa tiếng Việt. Kích hoạt mô-đun nhân quả PSM + DiD + Placebo, tối ưu tuyến và Dashboard 3 trang.</p>
               <button type="button" class="btn btn-primary btn-sm mt-8" onclick="loadSampleCase('fmcg')">Nạp Mẫu 1: Bán lẻ FMCG (Vinamilk)</button>
             </div>
             <div class="sample-card" id="scard-retail2t">
@@ -303,7 +309,7 @@
           </div>
           <div class="toggle-card hidden" id="s1-ext-card">
             <button type="button" class="toggle-btn" onclick="toggleSection('s1-ext', this)">
-              <span>Dữ liệu bên ngoài chuẩn hóa (4 nguồn chính thống có link truy cập trực tiếp)</span><span class="chev">&#9662;</span>
+              <span>Dữ liệu bên ngoài chuẩn hóa (UTF-8 Tiếng Việt · Có nguồn chính thống)</span><span class="chev">&#9662;</span>
             </button>
             <div id="s1-ext" class="toggle-body hidden"></div>
           </div>
@@ -313,7 +319,7 @@
         <div class="step-footer-nav mt-20" data-step-nav="2"></div>
       </section>
 
-      <!-- ==================== BƯỚC 3: KIỂM TOÁN & LÀM SẠCH DỮ LIỆU — GIỮ NGUYÊN 100% ==================== -->
+      <!-- ==================== BƯỚC 3: KIỂM TOÁN & LÀM SẠCH DỮ LIỆU ==================== -->
       <section id="step-3" class="step-panel">
         <div class="panel-header">
           <div>
@@ -336,7 +342,7 @@
 
         <div class="card mt-16" id="step2-sec-1">
           <div class="sec-head-row">
-            <span class="badge badge-purple">Mục 1</span>
+            <span class="badge badge-purple">Phần 1</span>
             <h3>Phát hiện lỗi dữ liệu theo Bảng &amp; Cột</h3>
           </div>
           <p class="muted">Tổng hợp toàn bộ bất thường ghi nhận từ dữ liệu gốc theo từng bảng, từng cột và mức độ ảnh hưởng.</p>
@@ -355,10 +361,10 @@
           <div class="chart-toolbar-head">
             <div>
               <div class="sec-head-row">
-                <span class="badge badge-purple">Mục 2</span>
+                <span class="badge badge-purple">Phần 2</span>
                 <h3>Bảng Quy tắc Làm sạch Dữ liệu</h3>
               </div>
-              <p class="muted" id="step2-rules-subtitle">Mỗi quy tắc nêu rõ vấn đề, ví dụ thực tế, phương án xử lý và số dòng chịu tác động (tự động cập nhật khi đổi cấu hình).</p>
+              <p class="muted" id="step2-rules-subtitle">Mỗi quy tắc nêu rõ vấn đề, ví dụ thực tế, phương án xử lý và số dòng chịu tác động.</p>
             </div>
             <div class="btn-row">
               <button type="button" class="btn btn-ghost btn-sm" onclick="exportStep2File('cleaning-rules', 'csv')">Tải Quy tắc (.CSV)</button>
@@ -370,7 +376,7 @@
 
         <div class="card mt-16" id="step2-sec-3">
           <div class="sec-head-row">
-            <span class="badge badge-purple">Mục 3</span>
+            <span class="badge badge-purple">Phần 3</span>
             <h3>Gộp mã cửa hàng trùng lặp (Entity Resolution)</h3>
           </div>
           <div id="step2-er-empty-note" class="notice-banner info mt-12 hidden"></div>
@@ -396,7 +402,7 @@
 
         <div class="card mt-16" id="step2-sec-4">
           <div class="sec-head-row">
-            <span class="badge badge-purple">Mục 4</span>
+            <span class="badge badge-purple">Phần 4</span>
             <h3>Chuẩn hóa Ngày, Xử lý Hàng trả lại &amp; Tùy chọn Làm sạch</h3>
           </div>
           <p class="muted">Thiết lập định dạng ngày chuẩn <code>YYYY-MM-DD</code>, cách hạch toán đơn trả hàng (<code>qty &lt; 0</code>) và các quy tắc làm sạch — mọi số liệu ở các bước phân tích tiếp theo sẽ tự động cập nhật theo.</p>
@@ -442,7 +448,7 @@
           <div class="chart-toolbar-head">
             <div>
               <div class="sec-head-row">
-                <span class="badge badge-purple">Mục 5</span>
+                <span class="badge badge-purple">Phần 5</span>
                 <h3>Đối soát &amp; Kiểm tra Toàn vẹn sau Làm sạch</h3>
               </div>
               <p class="muted">Xác nhận số dòng Trước – Sau, độ khớp toàn bộ khóa ngoại giữa các bảng và đối chiếu chênh lệch tài chính.</p>
@@ -467,12 +473,12 @@
         </div>
 
         <div class="card mt-16" id="step2-export-card">
-          <h3>Xuất Báo cáo &amp; Dữ liệu sau Làm sạch</h3>
-          <p class="muted">Tải về đúng dữ liệu phiên hiện hành dưới định dạng <code>.csv</code> (UTF-8 tiếng Việt) hoặc Excel chuẩn (<code>.xlsx</code>).</p>
+          <h3>Xuất Báo cáo &amp; Dữ liệu sau Làm sạch (100% Tiêu đề Tiếng Việt)</h3>
+          <p class="muted">Tải về đúng dữ liệu phiên hiện hành dưới định dạng <code>.csv</code> (UTF-8 BOM cho Excel) hoặc <code>.xlsx</code> (kèm sheet Từ điển ánh xạ Việt – Anh).</p>
           <div class="export-grid-4 mt-12">
             <div class="export-tile">
               <div class="exp-title">1. Báo cáo Chất lượng Trước – Sau</div>
-              <p class="muted">Gồm cấu hình, 5 chiều chất lượng, đối soát từng bảng và danh sách lỗi.</p>
+              <p class="muted">Gồm 5 chiều chất lượng, độ nhạy gộp mã (50m/100m/200m) và bảng phân tích chuẩn hóa.</p>
               <div class="btn-row mt-8">
                 <button type="button" class="btn btn-ghost btn-sm" onclick="exportStep2File('quality-report', 'csv')">Tải .CSV</button>
                 <button type="button" class="btn btn-primary btn-sm" onclick="exportStep2File('quality-report', 'xlsx')">Tải .XLSX</button>
@@ -480,15 +486,15 @@
             </div>
             <div class="export-tile">
               <div class="exp-title">2. Bảng Quy tắc Làm sạch</div>
-              <p class="muted">Đủ 4 cột: Vấn đề, Ví dụ thực tế, Cách xử lý và Số dòng bị ảnh hưởng.</p>
+              <p class="muted">Đủ cột tiếng Việt: Vấn đề, Ví dụ thực tế, Cách xử lý và Số dòng bị ảnh hưởng.</p>
               <div class="btn-row mt-8">
                 <button type="button" class="btn btn-ghost btn-sm" onclick="exportStep2File('cleaning-rules', 'csv')">Tải .CSV</button>
                 <button type="button" class="btn btn-primary btn-sm" onclick="exportStep2File('cleaning-rules', 'xlsx')">Tải .XLSX</button>
               </div>
             </div>
             <div class="export-tile">
-              <div class="exp-title">3. Bộ Dữ liệu Sạch</div>
-              <p class="muted" id="exp-clean-meta">Các bản ghi sạch sau chuẩn hóa ngày, giá và quy tắc trả hàng.</p>
+              <div class="exp-title">3. Tổng hợp Dữ liệu Sạch</div>
+              <p class="muted" id="exp-clean-meta">Đối soát số dòng Trước – Sau và toàn vẹn 100% khóa ngoại.</p>
               <div class="btn-row mt-8">
                 <button type="button" class="btn btn-ghost btn-sm" onclick="exportStep2File('clean-dataset', 'csv')">Tải .CSV</button>
                 <button type="button" class="btn btn-primary btn-sm" onclick="exportStep2File('clean-dataset', 'xlsx')">Tải .XLSX</button>
@@ -496,7 +502,7 @@
             </div>
             <div class="export-tile">
               <div class="exp-title">4. Danh sách Bản ghi Cách ly</div>
-              <p class="muted" id="exp-quar-meta">Các dòng trùng, ngày lỗi, lệch giá hoặc trả hàng bị tách riêng.</p>
+              <p class="muted" id="exp-quar-meta">Các dòng trùng, ngày lỗi, lệch giá 10× hoặc trả hàng tách riêng.</p>
               <div class="btn-row mt-8">
                 <button type="button" class="btn btn-ghost btn-sm" onclick="exportStep2File('quarantine-dataset', 'csv')">Tải .CSV</button>
                 <button type="button" class="btn btn-pastel btn-sm" onclick="exportStep2File('quarantine-dataset', 'xlsx')">Tải .XLSX</button>
@@ -508,185 +514,329 @@
         <div class="step-footer-nav mt-20" data-step-nav="3"></div>
       </section>
 
-      <!-- ==================== BƯỚC 4: MÔ HÌNH & KIỂM ĐỊNH NHÂN QUẢ (HẠNG MỤC D — BG4) ==================== -->
+      <!-- ==================== BƯỚC 4: MÔ HÌNH & KIỂM ĐỊNH (5 HÀNG STANDALONE CSS + CHART.JS) ==================== -->
       <section id="step-4" class="step-panel">
-        <div class="panel-header">
+        <div class="ds-stack-lg">
           <div>
-            <span class="step-tag" data-step-tag="4"></span>
-            <h2>Mô hình &amp; Kiểm định Nhân quả</h2>
-          </div>
-        </div>
-
-        <!-- 4 Thẻ KPI tổng quan BG4 -->
-        <div id="s4-kpi-strip" class="kpi-grid-4"></div>
-
-        <!-- Khối Vinamilk PSM + DiD + TP01 + Route 86 NV + Clustering -->
-        <div id="s4-causal-section" class="mt-16 hidden">
-          <div class="grid-2">
-            <div class="card">
-              <h3>Đánh giá Nhân quả TP02 (So sánh Bậc thang &rarr; PSM + DiD)</h3>
-              <p class="muted">Loại bỏ thiên lệch chọn cửa hàng lớn: chênh lệch giảm từ +96,4% (ngây thơ) xuống +11,8% (PSM+DiD).</p>
-              <div id="s4-tp02-ladder" class="table-wrap mt-12"></div>
-            </div>
-
-            <div class="card">
-              <h3>Kiểm tra Cân bằng Ghép cặp (<code>|SMD| &lt; 0,1</code>) &amp; Placebo</h3>
-              <div id="s4-placebo-box" class="mt-8"></div>
-              <div id="s4-smd-table" class="table-wrap mt-12"></div>
-              <div id="s4-photo-note" class="notice-banner info mt-12"></div>
-            </div>
+            <span class="ds-step-pill" data-step-tag="4">Bước 4 / 7</span>
+            <h1 class="ds-page-h1">Mô hình &amp; Kiểm định</h1>
           </div>
 
-          <div class="card mt-16">
-            <div class="chart-toolbar-head">
-              <div>
-                <h3>Độ nhạy Biên lợi nhuận giả định (Điểm hòa vốn TP02 — Chi trả 300.000 VNĐ/CH/tháng)</h3>
-                <p class="muted">Dữ liệu nội bộ không có giá vốn từng SKU; chọn biên lợi nhuận gộp giả định để kiểm tra điểm hòa vốn theo phân khúc.</p>
+          <!-- HÀNG 1: 4 THẺ KPI NHÂN QUẢ -->
+          <div id="s4-kpi-strip" class="ds-grid-4"></div>
+
+          <!-- KHỐI NHÂN QUẢ & PHÂN NHÓM (CASE MẪU VINAMILK) -->
+          <div id="s4-causal-section" class="ds-stack-lg hidden">
+            <!-- HÀNG 2: THẺ 1A & THẺ 1B -->
+            <div class="ds-grid-2">
+              <div class="soft-card ds-card-flex-col">
+                <div>
+                  <div class="ds-card-head">
+                    <div>
+                      <h2 class="ds-card-title">1A. Đánh giá Nhân quả Chương trình Trưng bày (TP02)</h2>
+                      <p class="ds-card-desc">Bậc thang từ so sánh thô đến mô hình chuẩn PSM + DiD &amp; Event Study xu hướng song song.</p>
+                    </div>
+                    <span class="ds-badge ds-badge-sky">PSM + DiD Chuẩn</span>
+                  </div>
+                  <div id="s4-tp02-ladder" class="ds-table-wrap"></div>
+                </div>
+                <div class="ds-chart-frame-sm">
+                  <canvas id="s4-event-canvas" aria-label="Biểu đồ Event Study xu hướng song song TP02"></canvas>
+                </div>
               </div>
-              <div class="margin-controls">
-                <span>Chọn biên gộp:</span>
-                <button type="button" class="btn btn-pastel btn-sm s4-margin-btn" data-m="15" onclick="updateMarginSensitivity(15)">15%</button>
-                <button type="button" class="btn btn-primary btn-sm s4-margin-btn" data-m="20" onclick="updateMarginSensitivity(20)">20%</button>
-                <button type="button" class="btn btn-pastel btn-sm s4-margin-btn" data-m="25" onclick="updateMarginSensitivity(25)">25%</button>
-                <button type="button" class="btn btn-pastel btn-sm s4-margin-btn" data-m="30" onclick="updateMarginSensitivity(30)">30%</button>
+
+              <div class="soft-card ds-card-flex-col">
+                <div>
+                  <div class="ds-card-head">
+                    <div>
+                      <h2 class="ds-card-title">1B. Kiểm tra Cân bằng Ghép cặp (SMD) &amp; Placebo</h2>
+                      <p class="ds-card-desc">Xác nhận cân bằng mẫu trước can thiệp (|SMD| &lt; 0,1) và kiểm định ngày giả 01/07/2024.</p>
+                    </div>
+                    <span class="ds-badge ds-badge-emerald">max |SMD| = 0,0459</span>
+                  </div>
+                  <div id="s4-placebo-box" class="ds-callout ds-callout-sky"></div>
+                  <div id="s4-smd-table" class="ds-table-wrap" style="margin-top:12px;"></div>
+                </div>
+                <div id="s4-photo-note" class="ds-callout ds-callout-slate" style="margin-top:12px;"></div>
               </div>
             </div>
-            <div id="s4-roi-table" class="table-wrap mt-12"></div>
-          </div>
 
-          <div class="grid-2 mt-16">
-            <div class="card">
-              <h3>Phân tích 3 Pha Kéo cầu TP01 (Forward Buying sang Q1/2025)</h3>
-              <div id="s4-tp01-chart" class="plotly-box" style="min-height:300px;"></div>
-              <div id="s4-tp01-summary" class="mt-8"></div>
+            <!-- HÀNG 3: THẺ 1C & THẺ 1D -->
+            <div class="ds-grid-2">
+              <div class="soft-card ds-card-flex-col">
+                <div>
+                  <div class="ds-card-head">
+                    <div>
+                      <h2 class="ds-card-title">1C. Đánh giá Chương trình Tích lũy Doanh số (TP01)</h2>
+                      <p class="ds-card-desc">Phân rã 3 pha trước – trong – hậu chương trình để đo hiệu ứng kéo cầu (Forward Buying).</p>
+                    </div>
+                    <span class="ds-badge ds-badge-amber">Kéo cầu 47,6%</span>
+                  </div>
+                  <div id="s4-tp01-phases" class="ds-phase-grid"></div>
+                  <div class="ds-chart-frame-sm">
+                    <canvas id="s4-tp01-canvas" aria-label="Biểu đồ 3 pha chương trình tích lũy TP01"></canvas>
+                  </div>
+                </div>
+                <div id="s4-tp01-summary" class="ds-callout ds-callout-amber" style="margin-top:12px;"></div>
+              </div>
+
+              <div class="soft-card ds-card-flex-col">
+                <div>
+                  <div class="ds-card-head">
+                    <div>
+                      <h2 class="ds-card-title">1D. Hiệu quả Tài chính Ròng &amp; Độ nhạy Biên lợi nhuận</h2>
+                      <p class="ds-card-desc">Chi phí hỗ trợ trưng bày cố định: <strong>300.000 VNĐ/CH/tháng</strong> (chọn mức biên gộp giả định bên dưới).</p>
+                    </div>
+                    <span class="ds-badge ds-badge-purple">300.000đ / CH / th</span>
+                  </div>
+                  <div class="ds-pill-row" style="margin-bottom:14px;">
+                    <button type="button" class="margin-btn" data-m="15" onclick="updateMarginSensitivity(15)">Biên 15%</button>
+                    <button type="button" class="margin-btn active" data-m="20" onclick="updateMarginSensitivity(20)">Biên 20%</button>
+                    <button type="button" class="margin-btn" data-m="25" onclick="updateMarginSensitivity(25)">Biên 25%</button>
+                    <button type="button" class="margin-btn" data-m="26" onclick="updateMarginSensitivity(26)">Biên 26%</button>
+                    <button type="button" class="margin-btn" data-m="30" onclick="updateMarginSensitivity(30)">Biên 30%</button>
+                  </div>
+                  <div id="s4-roi-table" class="ds-table-wrap"></div>
+                </div>
+                <div id="s4-roi-note" class="ds-callout ds-callout-purple" style="margin-top:12px;"></div>
+              </div>
             </div>
 
-            <div class="card">
-              <h3>Mô phỏng Tối ưu Tần suất &amp; Tuyến trong đúng 86 NVBH</h3>
-              <div id="s4-route-chart" class="plotly-box" style="min-height:300px;"></div>
-              <div id="s4-route-box" class="mt-8"></div>
+            <!-- HÀNG 4: PHÂN NHÓM CỬA HÀNG & BOOTSTRAP -->
+            <div class="soft-card">
+              <div class="ds-card-head">
+                <div>
+                  <h2 class="ds-card-title">2. Phân nhóm Cửa hàng &amp; Độ ổn định Bootstrap</h2>
+                  <p class="ds-card-desc">Đối chiếu K-Means và GMM trên 15.003 cửa hàng sạch sau gộp mã trùng.</p>
+                </div>
+                <span class="ds-badge ds-badge-purple">Bootstrap ARI = 0,992</span>
+              </div>
+              <div id="s4-vnm-clusters" class="ds-table-wrap"></div>
+            </div>
+
+            <!-- HÀNG 5: ĐƯỜNG CONG KHOẢNG CÁCH THĂM & TÁI PHÂN BỔ TUYẾN 86 NVBH -->
+            <div class="ds-grid-2">
+              <div class="soft-card">
+                <div class="ds-card-head">
+                  <div>
+                    <h2 class="ds-card-title">3A. Đường cong Doanh số theo Khoảng cách Viếng thăm</h2>
+                    <p class="ds-card-desc">Đo độ nhạy doanh thu khi khoảng cách giữa 2 lần ghé thăm tăng từ 1 đến 4+ tuần.</p>
+                  </div>
+                  <span class="ds-badge ds-badge-sky">Nhạy theo nhóm CH</span>
+                </div>
+                <div class="ds-chart-frame">
+                  <canvas id="s4-visit-curve-canvas" aria-label="Biểu đồ đường cong doanh số theo khoảng cách thăm"></canvas>
+                </div>
+              </div>
+
+              <div class="soft-card ds-card-flex-col">
+                <div>
+                  <div class="ds-card-head">
+                    <div>
+                      <h2 class="ds-card-title">3B. Mô phỏng Tái phân bổ Tuyến trong 86 NVBH</h2>
+                      <p class="ds-card-desc">Điều chuyển lượt thăm từ nhóm ổn định sang nhóm nhạy tần suất, không tuyển thêm nhân sự.</p>
+                    </div>
+                    <span class="ds-badge ds-badge-emerald">+5,57 tỷ VNĐ/năm</span>
+                  </div>
+                  <div class="ds-chart-frame-sm">
+                    <canvas id="s4-route-canvas" aria-label="Biểu đồ đối chiếu hiện trạng và phương án tái phân bổ 86 NVBH"></canvas>
+                  </div>
+                </div>
+                <div id="s4-route-box" class="ds-table-wrap" style="margin-top:12px;"></div>
+              </div>
             </div>
           </div>
 
-          <div class="card mt-16">
-            <h3>Phân nhóm Cửa hàng (K-Means &amp; GMM — Kiểm định ổn định Bootstrap ARI = 0,992)</h3>
-            <div id="s4-vnm-clusters" class="table-wrap mt-12"></div>
+          <!-- KHỐI CHO DỮ LIỆU DOANH NGHIỆP TỰ TẢI / MẪU 2 -->
+          <div id="s4-generic-section" class="ds-stack-md hidden">
+            <div class="ds-callout ds-callout-sky">
+              Bộ dữ liệu hiện tại không có cột chương trình khuyến mãi đối chứng (<code>program_id</code>) để chạy PSM + DiD. Hệ thống tự động hiển thị kết quả phân nhóm đơn vị (K-Means) trên dữ liệu sạch của phiên này.
+            </div>
+            <div class="soft-card">
+              <div class="ds-card-head">
+                <h2 class="ds-card-title">Phân nhóm Đơn vị theo Giá trị &amp; Hành vi (K-Means)</h2>
+                <span class="ds-badge ds-badge-purple">Dữ liệu phiên hiện tại</span>
+              </div>
+              <div id="s4-gen-clusters" class="ds-table-wrap"></div>
+            </div>
+          </div>
+
+          <!-- FOOTER BƯỚC 4 (TUYỆT ĐỐI KHÔNG ĐẶT CỤM NÚT CSV Ở BƯỚC 4) -->
+          <div class="ds-footer-nav">
+            <button type="button" class="ds-btn-outline" onclick="goStep(3)">&larr; Quay lại Bước 3</button>
+            <button type="button" class="ds-btn-primary" onclick="goStep(5)">Chuyển sang Bước 5: Phân tích &amp; Chẩn đoán &rarr;</button>
           </div>
         </div>
-
-        <!-- Khối cho dữ liệu tự tải / Mẫu 2 (không có program_id) -->
-        <div id="s4-generic-section" class="mt-16 hidden">
-          <div class="notice-banner info mb-16">
-            Bộ dữ liệu hiện tại không có cột chương trình khuyến mãi đối chứng (<code>program_id</code>) để chạy PSM + DiD. Hệ thống tự động hiển thị kết quả phân nhóm đơn vị (K-Means) trên chính dữ liệu sạch của phiên này.
-          </div>
-          <div class="card">
-            <h3>Phân nhóm Đơn vị theo Giá trị &amp; Hành vi (K-Means)</h3>
-            <div id="s4-gen-clusters" class="table-wrap mt-12"></div>
-          </div>
-        </div>
-
-        <div class="step-footer-nav mt-20" data-step-nav="4"></div>
       </section>
 
-      <!-- ==================== BƯỚC 5: PHÂN TÍCH & CHẨN ĐOÁN NGUYÊN NHÂN (HẠNG MỤC E — BG5) ==================== -->
+      <!-- ==================== BƯỚC 5: PHÂN TÍCH & CHẨN ĐOÁN (5 HÀNG STANDALONE CSS + CHART.JS) ==================== -->
       <section id="step-5" class="step-panel">
-        <div class="panel-header">
+        <div class="ds-stack-lg">
           <div>
-            <span class="step-tag" data-step-tag="5"></span>
-            <h2>Phân tích &amp; Chẩn đoán Nguyên nhân</h2>
+            <span class="ds-step-pill" data-step-tag="5">Bước 5 / 7</span>
+            <h1 class="ds-page-h1">Phân tích &amp; Chẩn đoán</h1>
           </div>
-        </div>
 
-        <div id="s5-kpi-strip" class="kpi-grid-4"></div>
+          <!-- HÀNG 1: 4 THẺ KPI VẬN HÀNH -->
+          <div id="s5-kpi-strip" class="ds-grid-4"></div>
 
-        <!-- Skill 07: Interactive Adaptive Chart Studio -->
-        <div class="card mt-16">
-          <div class="chart-toolbar-head">
-            <h3>Trình Phân tích Biểu đồ Linh hoạt (Chart Studio)</h3>
-            <div class="btn-row">
-              <button type="button" class="btn btn-pastel btn-sm" id="btn-s5-open-table-modal" onclick="openStep5DataTableModal()">Xem Bảng số liệu</button>
-              <button type="button" class="btn btn-ghost btn-sm" onclick="downloadPlotlyPng('s3-plotly-chart', 'decision_studio_step5')">Tải ảnh PNG</button>
-              <button type="button" class="btn btn-pastel btn-sm" onclick="exportChartCsv()">Tải CSV</button>
+          <!-- HÀNG 2: TRÌNH PHÂN TÍCH BIỂU ĐỒ LINH HOẠT (CHART STUDIO) -->
+          <div class="soft-card">
+            <div class="ds-card-head">
+              <div>
+                <h2 class="ds-card-title">Trình Phân tích Biểu đồ Linh hoạt (Chart Studio)</h2>
+                <p class="ds-card-desc">Chọn nhanh kịch bản phân tích hoặc tùy biến chỉ số, chiều phân tích và dạng biểu đồ trực quan.</p>
+              </div>
+              <div class="ds-pill-row">
+                <button type="button" class="ds-btn-outline" id="btn-s5-open-table-modal" onclick="openStep5DataTableModal()">Xem Bảng số liệu</button>
+                <button type="button" class="ds-btn-outline" onclick="Step5Studio.downloadPng()">Tải ảnh PNG</button>
+                <button type="button" class="ds-btn-primary" onclick="Step5Studio.downloadCsv()">Tải CSV</button>
+              </div>
+            </div>
+
+            <div class="ds-preset-bar">
+              <span class="ds-preset-bar-label">Gợi ý Phân tích Nhanh:</span>
+              <div id="s5-presets" class="ds-pill-row"></div>
+            </div>
+
+            <div class="ds-grid-3">
+              <div>
+                <label class="ds-field-label" for="s5-problem">1. Bài toán phân tích</label>
+                <select id="s5-problem" class="ds-select" onchange="Step5Studio.onProblemChange()"></select>
+              </div>
+              <div>
+                <label class="ds-field-label" for="s5-metric">2. Chỉ số đo lường</label>
+                <select id="s5-metric" class="ds-select" onchange="Step5Studio.renderChart()"></select>
+              </div>
+              <div>
+                <label class="ds-field-label" for="s5-dim">3. Chiều phân tích</label>
+                <select id="s5-dim" class="ds-select" onchange="Step5Studio.renderChart()"></select>
+              </div>
+            </div>
+
+            <div id="s5-chart-modes" class="ds-chart-mode-bar">
+              <button type="button" class="ds-mode-btn active" data-mode="line" onclick="Step5Studio.setMode('line')">Đường xu hướng</button>
+              <button type="button" class="ds-mode-btn" data-mode="area" onclick="Step5Studio.setMode('area')">Miền xu hướng</button>
+              <button type="button" class="ds-mode-btn" data-mode="bar" onclick="Step5Studio.setMode('bar')">Cột theo kỳ</button>
+              <button type="button" class="ds-mode-btn" data-mode="growth" onclick="Step5Studio.setMode('growth')">Tăng trưởng kỳ (%)</button>
+            </div>
+
+            <div id="s5-chart-title" class="ds-chart-frame-title"></div>
+            <div class="ds-chart-frame">
+              <canvas id="s5-studio-canvas" aria-label="Biểu đồ phân tích linh hoạt Bước 5"></canvas>
             </div>
           </div>
-          <div class="preset-wrap mt-12">
-            <span class="preset-label">Gợi ý Phân tích Nhanh:</span>
-            <div id="s3-presets" class="preset-strip"></div>
-          </div>
-          <div class="toolbar-controls mt-12">
-            <div>
-              <label class="field-label">1. Bài toán phân tích</label>
-              <select id="s3-problem" class="input-sm" style="width:100%;" onchange="onProblemChange('s3')"></select>
+
+          <!-- HÀNG 3: CHẨN ĐOÁN NGUYÊN NHÂN GỐC & MA TRẬN TƯƠNG QUAN -->
+          <div id="s5-vnm-row3" class="ds-grid-2 hidden">
+            <div class="soft-card ds-card-flex-col">
+              <div>
+                <div class="ds-card-head">
+                  <h2 class="ds-card-title">Chẩn đoán Nguyên nhân Gốc</h2>
+                  <span class="ds-badge ds-badge-rose">R² = 80,9%</span>
+                </div>
+                <div id="s5-npp07-callout" class="ds-callout ds-callout-amber"></div>
+                <div class="ds-chart-frame-sm">
+                  <canvas id="s5-npp07-canvas" aria-label="Biểu đồ kết hợp doanh số và ngày hết hàng NPP07"></canvas>
+                </div>
+              </div>
+              <div id="s5-dup-callout" class="ds-callout ds-callout-purple" style="margin-top:12px;"></div>
             </div>
-            <div>
-              <label class="field-label">2. Chỉ số đo lường</label>
-              <select id="s3-metric" class="input-sm" style="width:100%;" onchange="renderStudioChart('s3')"></select>
+
+            <div class="soft-card ds-card-flex-col">
+              <div>
+                <div class="ds-card-head">
+                  <h2 class="ds-card-title">Ma trận Tương quan &amp; Kiểm định Thống kê</h2>
+                  <span class="ds-badge ds-badge-sky">Kiểm định Pearson / OLS</span>
+                </div>
+                <div id="s5-corr-table" class="ds-table-wrap"></div>
+              </div>
+              <div class="ds-callout ds-callout-slate" style="margin-top:12px;">
+                <strong>Lưu ý chống ngụy biện Tương quan – Nhân quả:</strong> Hệ số tương quan mạnh (<code>|r| &gt; 0,7</code>) chỉ ra hướng chẩn đoán ưu tiên; mọi kết luận can thiệp chương trình bắt buộc qua ghép cặp <code>PSM + DiD</code> và kiểm định <code>Placebo</code> tại Bước 4.
+              </div>
             </div>
-            <div>
-              <label class="field-label">3. Chiều phân tích</label>
-              <select id="s3-dim" class="input-sm" style="width:100%;" onchange="renderStudioChart('s3')"></select>
+          </div>
+
+          <!-- KHỐI TƯƠNG QUAN CHO FILE DOANH NGHIỆP TỰ TẢI / MẪU 2 -->
+          <div id="s5-generic-corr-card" class="soft-card hidden">
+            <div class="ds-card-head">
+              <h2 class="ds-card-title">Kiểm định Tương quan trên Dữ liệu Phiên Hiện tại</h2>
+              <span class="ds-badge ds-badge-sky">Cảnh báo tương quan &ne; nhân quả</span>
+            </div>
+            <div id="s5-gen-corr" class="ds-table-wrap"></div>
+          </div>
+
+          <!-- HÀNG 4: BẢNG KIỂM CHỨNG NHẬN ĐỊNH NGHIỆP VỤ (HỌP KHỞI ĐỘNG) -->
+          <div id="s5-vnm-row4" class="soft-card hidden">
+            <div class="ds-card-head">
+              <div>
+                <h2 class="ds-card-title">Bảng Kiểm chứng Nhận định Nghiệp vụ (Họp Khởi động)</h2>
+                <p class="ds-card-desc">Phán quyết độc lập từng phát biểu của trưởng bộ phận dựa trên dữ liệu sạch, phân tầng kiểm chứng và mức độ chắc chắn.</p>
+              </div>
+              <span class="ds-badge ds-badge-purple">7 Nhận định Trọng yếu</span>
+            </div>
+            <div id="s5-seven-claims" class="ds-table-wrap"></div>
+          </div>
+
+          <!-- HÀNG 5: KHU VỰC XUẤT SẢN PHẨM DỮ LIỆU (CSV TIẾNG VIỆT) & FOOTER BƯỚC 5 -->
+          <div class="soft-card" id="s5-csv-export-card">
+            <div class="ds-csv-bar">
+              <div>
+                <h3 class="ds-card-title" style="font-size:14.5px;">Xuất Bảng Số liệu Đầu ra Bước 4–5 (CSV UTF-8 Tiếng Việt)</h3>
+                <p class="ds-card-desc">Gắn BOM UTF-8 chuẩn để mở trực tiếp bằng Excel không lỗi font tiếng Việt.</p>
+              </div>
+              <div class="ds-pill-row">
+                <button type="button" class="ds-btn-outline" onclick="Step5Studio.exportStep45Csv('causal')">Nhân quả TP02 &amp; TP01 (.CSV)</button>
+                <button type="button" class="ds-btn-outline" onclick="Step5Studio.exportStep45Csv('clusters')">Phân nhóm &amp; Tối ưu tuyến (.CSV)</button>
+                <button type="button" class="ds-btn-outline" onclick="Step5Studio.exportStep45Csv('claims')">Kiểm chứng 7 Nhận định (.CSV)</button>
+              </div>
             </div>
           </div>
-          <div id="s3-chart-types" class="chart-type-pills mt-12"></div>
-          <div id="s3-blocked-note" class="blocked-note mt-6"></div>
-          <div id="s3-chart-msg" class="mt-8"></div>
-          <div id="s3-plotly-chart" class="plotly-box mt-8"></div>
-        </div>
 
-        <!-- Chẩn đoán nguyên nhân gốc NPP07 & 7 Nhận định Quản trị (Vinamilk BG5) -->
-        <div id="s5-vnm-diagnostics" class="mt-16 hidden">
-          <div class="card">
-            <h3>Chẩn đoán Nguyên nhân gốc: Đứt hàng Sữa chua tại NPP07 (Tiền Giang)</h3>
-            <div id="s5-npp07-summary" class="mt-8"></div>
-            <div id="s5-npp07-chart" class="plotly-box mt-12" style="min-height:330px;"></div>
-          </div>
-
-          <div class="card mt-16">
-            <h3>Bảng Kiểm chứng 7 Nhận định Quản trị (Được ủng hộ / Bị bác bỏ / Chưa đủ dữ liệu)</h3>
-            <div id="s5-seven-claims" class="table-wrap mt-12"></div>
+          <div class="ds-footer-nav">
+            <button type="button" class="ds-btn-outline" onclick="goStep(4)">&larr; Quay lại Bước 4: Mô hình &amp; Kiểm định</button>
+            <button type="button" class="ds-btn-primary" onclick="goStep(6)">Chuyển sang Bước 6: Dashboard Điều hành &rarr;</button>
           </div>
         </div>
-
-        <!-- Khối tương quan cho bộ dữ liệu tự tải / Mẫu 2 -->
-        <div id="s5-generic-corr-card" class="card mt-16 hidden">
-          <h3>Kiểm định Tương quan (Cảnh báo tương quan không đồng nghĩa nhân quả)</h3>
-          <div id="s5-gen-corr" class="table-wrap mt-12"></div>
-        </div>
-
-        <div class="step-footer-nav mt-20" data-step-nav="5"></div>
       </section>
 
-      <!-- ==================== BƯỚC 6: DASHBOARD ĐIỀU HÀNH 3 TRANG & ĐỐI SOÁT KPI (HẠNG MỤC F — BG6) ==================== -->
+      <!-- ==================== BƯỚC 6: DASHBOARD ĐIỀU HÀNH 3 TRANG & ĐỐI SOÁT KPI ==================== -->
       <section id="step-6" class="step-panel">
+        <!-- 1. Tiêu đề trang -->
         <div class="panel-header">
           <div>
             <span class="step-tag" data-step-tag="6"></span>
             <h2>Dashboard Điều hành 3 Trang &amp; Đối soát KPI</h2>
           </div>
-          <div class="ds-f-header-actions">
-            <div class="dash-page-tabs" id="dash-tabs-bar">
-              <button type="button" class="tab-pill active" id="tab-btn-1" data-page="1" onclick="DecisionDashboardF.switchPage(1)">Viếng thăm theo nhân viên</button>
-              <button type="button" class="tab-pill" id="tab-btn-2" data-page="2" onclick="DecisionDashboardF.switchPage(2)">Doanh số &amp; hết hàng</button>
-              <button type="button" class="tab-pill" id="tab-btn-3" data-page="3" onclick="DecisionDashboardF.switchPage(3)">Hiệu quả chương trình</button>
-            </div>
-            <div class="ds-f-export-wrap">
-              <button type="button" class="btn btn-primary btn-sm" id="ds-f-export-trigger" onclick="DecisionDashboardF.toggleExportMenu()">Tải đầu ra Dashboard &#9662;</button>
-              <div id="ds-f-export-menu" class="ds-f-export-menu hidden">
-                <button type="button" onclick="DecisionDashboardF.exportOutput('dashboard-html')">Dashboard độc lập (.HTML)</button>
-                <button type="button" onclick="DecisionDashboardF.exportOutput('guide-html')">Hướng dẫn sử dụng (.HTML)</button>
-                <button type="button" onclick="DecisionDashboardF.exportOutput('guide-md')">Hướng dẫn sử dụng (.MD)</button>
-                <button type="button" onclick="DecisionDashboardF.exportOutput('reconcile-table')">Bảng đối soát KPI (.CSV)</button>
-                <button type="button" onclick="DecisionDashboardF.exportOutput('current-page-csv')">Dữ liệu trang đang xem (.CSV)</button>
-                <button type="button" onclick="DecisionDashboardF.exportOutput('dashboard-zip')">Trọn bộ đầu ra Dashboard (.ZIP)</button>
-              </div>
+        </div>
+
+        <!-- 2. Thanh tóm tắt ngữ cảnh -->
+        <div id="ds-f-context-banner" class="notice-banner info mb-16"></div>
+
+        <!-- 3. Dải 5 Thẻ chỉ số KPI tổng quan (ĐẶT LÊN TRÊN) -->
+        <div id="dash-kpi-strip" class="kpi-grid-5"></div>
+
+        <!-- 4. Thanh chuyển Trang & Tải đầu ra (ĐẶT NGAY DƯỚI 5 THẺ KPI) -->
+        <div class="ds-f-toolbar-below-kpi">
+          <div class="dash-page-tabs" id="dash-tabs-bar">
+            <button type="button" class="tab-pill active" id="tab-btn-1" data-page="1" onclick="DecisionDashboardF.switchPage(1)">Viếng thăm theo nhân viên</button>
+            <button type="button" class="tab-pill" id="tab-btn-2" data-page="2" onclick="DecisionDashboardF.switchPage(2)">Doanh số &amp; hết hàng</button>
+            <button type="button" class="tab-pill" id="tab-btn-3" data-page="3" onclick="DecisionDashboardF.switchPage(3)">Hiệu quả chương trình</button>
+          </div>
+          <div class="ds-f-export-wrap">
+            <button type="button" class="btn btn-primary btn-sm" id="ds-f-export-trigger" onclick="DecisionDashboardF.toggleExportMenu()">Tải đầu ra Dashboard &#9662;</button>
+            <div id="ds-f-export-menu" class="ds-f-export-menu hidden">
+              <button type="button" onclick="DecisionDashboardF.exportOutput('dashboard-html')">Dashboard tương tác 3 trang (.HTML · Có in PDF)</button>
+              <button type="button" onclick="DecisionDashboardF.exportOutput('guide-html')">Hướng dẫn sử dụng (.HTML)</button>
+              <button type="button" onclick="DecisionDashboardF.exportOutput('guide-md')">Hướng dẫn sử dụng (.MD)</button>
+              <button type="button" onclick="DecisionDashboardF.exportOutput('reconcile-table')">Bảng đối soát KPI (.CSV)</button>
+              <button type="button" onclick="DecisionDashboardF.exportOutput('current-page-csv')">Dữ liệu trang đang xem (.CSV)</button>
+              <button type="button" onclick="DecisionDashboardF.exportOutput('dashboard-zip')">Trọn bộ đầu ra Dashboard (.ZIP)</button>
             </div>
           </div>
         </div>
 
-        <!-- Banner ngữ cảnh độc lập theo từng trang -->
-        <div id="ds-f-context-banner" class="notice-banner info mb-16"></div>
-
-        <!-- Bộ lọc độc lập theo từng trang -->
+        <!-- 5. Khối Bộ lọc Điều hành Trang hiện tại (ĐẶT NGAY DƯỚI THANH CHUYỂN TRANG) -->
         <div class="card mb-16">
           <div class="chart-toolbar-head">
             <div class="btn-row">
@@ -703,9 +853,7 @@
           <div id="dash-empty-banner" class="notice-banner warn mt-12 hidden"></div>
         </div>
 
-        <div id="dash-kpi-strip" class="kpi-grid-5"></div>
-
-        <!-- TRANG 1: VIẾNG THĂM THEO NHÂN VIÊN -->
+        <!-- 6. Nội dung chi tiết 3 Trang Dashboard -->
         <div id="dash-page-1" class="dash-page active mt-16">
           <div id="p1-lowest-spotlight" class="ds-f-spotlight mb-16"></div>
           <div class="grid-2">
@@ -725,7 +873,6 @@
           <div id="p1-data-trust" class="ds-f-trust-box mt-16"></div>
         </div>
 
-        <!-- TRANG 2: DOANH SỐ & HẾT HÀNG -->
         <div id="dash-page-2" class="dash-page mt-16">
           <div class="grid-2">
             <div class="card">
@@ -744,7 +891,6 @@
           <div id="p2-data-trust" class="ds-f-trust-box mt-16"></div>
         </div>
 
-        <!-- TRANG 3: HIỆU QUẢ CHƯƠNG TRÌNH -->
         <div id="dash-page-3" class="dash-page mt-16">
           <div class="grid-2">
             <div class="card">
@@ -784,16 +930,16 @@
         <div class="step-footer-nav mt-20" data-step-nav="6"></div>
       </section>
 
-      <!-- ==================== BƯỚC 7: ĐỀ XUẤT CHIẾN LƯỢC & AI AGENT (EXCLUSIVE 5-TAB NAVIGATION — BG7–BG10) ==================== -->
+      <!-- ==================== BƯỚC 7: TRỢ LÝ AI & CHIẾN LƯỢC (5 TAB ĐỘC LẬP) ==================== -->
       <section id="step-7" class="step-panel">
         <div class="panel-header">
           <div>
             <span class="step-tag" data-step-tag="7"></span>
-            <h2>Đề xuất Chiến lược &amp; AI Agent Trợ lý Hỏi đáp</h2>
+            <h2>Trợ lý AI &amp; Chiến lược Hành động</h2>
           </div>
         </div>
 
-        <!-- Exclusive 5-Tab Navigation (Trình bày dạng 5 thẻ sang trọng, không ghi chú BG) -->
+        <!-- 5 Tab Độc lập -->
         <div class="s7-tab-bar mb-16" id="s7-tabs-bar" role="tablist">
           <button type="button" class="s7-tab-btn active" data-s7-tab="1" onclick="Step7Manager.switchTab(1)">
             <span class="s7-tnum">01</span>
@@ -803,7 +949,7 @@
           <button type="button" class="s7-tab-btn" data-s7-tab="2" onclick="Step7Manager.switchTab(2)">
             <span class="s7-tnum">02</span>
             <span class="s7-ttitle">Kế hoạch Ưu tiên &amp; Dự toán</span>
-            <span class="s7-tsub">5 hành động · Chi phí</span>
+            <span class="s7-tsub">5 hành động · What-if</span>
           </button>
           <button type="button" class="s7-tab-btn" data-s7-tab="3" onclick="Step7Manager.switchTab(3)">
             <span class="s7-tnum">03</span>
@@ -818,11 +964,11 @@
           <button type="button" class="s7-tab-btn" data-s7-tab="5" onclick="Step7Manager.switchTab(5)">
             <span class="s7-tnum">05</span>
             <span class="s7-ttitle">Kiểm thử, Nhật ký &amp; Tải về</span>
-            <span class="s7-tsub">30 câu test · Xuất hồ sơ</span>
+            <span class="s7-tsub">30 câu test · 6 tệp hồ sơ</span>
           </button>
         </div>
 
-        <!-- TAB 1: KHỐI 1 — TÓM TẮT QUYẾT ĐỊNH (MINTO) -->
+        <!-- TAB 1: TÓM TẮT QUYẾT ĐỊNH (MINTO) -->
         <div id="s7-tab-1" class="s7-tab-panel active">
           <div class="card">
             <h3>Tóm tắt Quyết định theo Kim tự tháp Minto (Answer-First)</h3>
@@ -831,12 +977,46 @@
           </div>
         </div>
 
-        <!-- TAB 2: KHỐI 2 — KẾ HOẠCH ƯU TIÊN & DỰ TOÁN (BG9) -->
+        <!-- TAB 2: KẾ HOẠCH 5 ƯU TIÊN + WHAT-IF + DỰ TOÁN + THUẬT NGỮ + 3 RỦI RO -->
         <div id="s7-tab-2" class="s7-tab-panel">
           <div class="card">
             <h3>5 Đề xuất Hành động Ưu tiên (Xếp hàng ngang đầy đủ 4 cột)</h3>
-            <p class="muted">Mỗi đề xuất truy xuất trực tiếp về phát hiện chẩn đoán và tự đồng bộ khi cập nhật tham số ở mục AI Agent.</p>
+            <p class="muted">Mỗi đề xuất gắn trực tiếp với bằng chứng chẩn đoán và tự đồng bộ khi cập nhật tham số What-if hoặc AI Agent.</p>
             <div id="s7-priority-rows" class="s7-priority-stack mt-12"></div>
+          </div>
+
+          <div class="card mt-16">
+            <div class="chart-toolbar-head">
+              <div>
+                <h3>Mô phỏng Kịch bản What-if Nhanh</h3>
+                <p class="muted">Kéo thanh trượt để mô phỏng ngay tác động lên lợi ích ròng chương trình và tổng tác động tài chính năm.</p>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="Step7Manager.resetOverrides()">Đặt lại mức cơ sở</button>
+            </div>
+            <div class="ds-whatif-grid mt-12">
+              <div class="ds-whatif-slider-card">
+                <div class="ds-card-head" style="margin-bottom:4px;">
+                  <span class="ds-kpi-label">Biên lợi nhuận gộp giả định</span>
+                  <strong id="s7-wi-margin-val">20%</strong>
+                </div>
+                <input type="range" id="s7-wi-margin" min="15" max="35" step="1" value="20" oninput="Step7Manager.onWhatIfChange()" />
+              </div>
+              <div class="ds-whatif-slider-card">
+                <div class="ds-card-head" style="margin-bottom:4px;">
+                  <span class="ds-kpi-label">Chi trả trưng bày TP02 / CH / tháng</span>
+                  <strong id="s7-wi-payout-val">300.000 VNĐ</strong>
+                </div>
+                <input type="range" id="s7-wi-payout" min="150000" max="400000" step="10000" value="300000" oninput="Step7Manager.onWhatIfChange()" />
+              </div>
+              <div class="ds-whatif-slider-card">
+                <div class="ds-card-head" style="margin-bottom:4px;">
+                  <span class="ds-kpi-label">Mức khôi phục tổn thất kho NPP07</span>
+                  <strong id="s7-wi-stock-val">80%</strong>
+                </div>
+                <input type="range" id="s7-wi-stock" min="40" max="100" step="5" value="80" oninput="Step7Manager.onWhatIfChange()" />
+              </div>
+            </div>
+            <div id="s7-whatif-result" class="ds-callout ds-callout-purple mt-12"></div>
           </div>
 
           <div class="card mt-16">
@@ -848,7 +1028,7 @@
               </button>
               <div id="s7-glossary-body" class="toggle-body hidden">
                 <ul class="check-list" style="margin:0;">
-                  <li><strong>PII (Personally Identifiable Information):</strong> Dữ liệu định danh cá nhân (SĐT, tên riêng chủ cửa hàng, địa chỉ nhà riêng, tọa độ GPS chính xác) bị chặn tuyệt đối bởi Guardrail bảo mật Mục 10.</li>
+                  <li><strong>PII (Personally Identifiable Information):</strong> Dữ liệu định danh cá nhân (SĐT, tên riêng chủ cửa hàng, địa chỉ nhà riêng, tọa độ GPS chính xác) bị chặn tuyệt đối bởi Guardrail bảo mật doanh nghiệp.</li>
                   <li><strong>LLM (Large Language Model):</strong> Mô hình ngôn ngữ lớn chỉ đóng vai trò diễn giải câu trả lời tiếng Việt từ JSON do DuckDB tính toán xác định — tuyệt đối không tự tính hay suy diễn số liệu.</li>
                   <li><strong>HITL (Human-in-the-Loop):</strong> Cơ chế chuyển người quản lý duyệt các hành động trọng yếu (xử lý lỗi dữ liệu vượt ngưỡng, cắt ngân sách khuyến mãi hoặc đề xuất tác động &gt; 100 triệu VNĐ/tháng).</li>
                 </ul>
@@ -862,7 +1042,7 @@
           </div>
         </div>
 
-        <!-- TAB 3: SƠ ĐỒ IT & 2 KỊCH BẢN (BG8) -->
+        <!-- TAB 3: 4 SƠ ĐỒ IT SVG & 2 KỊCH BẢN -->
         <div id="s7-tab-3" class="s7-tab-panel">
           <div class="card">
             <div class="chart-toolbar-head">
@@ -876,27 +1056,26 @@
           </div>
 
           <div class="card mt-16">
-            <h3>Mô phỏng 2 Kịch bản Vận hành Thực tế (Dữ liệu thật DA07)</h3>
+            <h3>Mô phỏng 2 Kịch bản Vận hành Thực tế (Dữ liệu thật)</h3>
             <div id="s7-scenarios-grid" class="grid-2 mt-12"></div>
           </div>
         </div>
 
-        <!-- TAB 4: KHỐI 3 — AI AGENT TRỢ LÝ HỎI ĐÁP & LIVE DATA OVERRIDE (BG7) -->
+        <!-- TAB 4: AI AGENT HỎI ĐÁP & LIVE DATA OVERRIDE -->
         <div id="s7-tab-4" class="s7-tab-panel">
           <div class="card">
             <div class="chart-toolbar-head">
               <div>
-                <h3>AI Agent “Trợ lý Giám sát Bán hàng” (Chống bịa số &amp; Guardrail Mục 10)</h3>
-                <p class="muted" id="s7-agent-subtitle">Hỗ trợ hỏi đáp dữ liệu sạch, chặn 100% câu bẫy bảo mật và cho phép cập nhật số liệu nguồn trực tiếp qua lệnh chat hoặc bảng tham số.</p>
+                <h3>AI Agent “Trợ lý Giám sát Bán hàng” (Chống bịa số &amp; Bảo mật Doanh nghiệp)</h3>
+                <p class="muted" id="s7-agent-subtitle">Trả lời trúng trọng tâm, chặn 100% câu hỏi vi phạm bảo mật và hỗ trợ cập nhật tham số trực tiếp.</p>
               </div>
               <button type="button" class="btn btn-pastel btn-sm" id="s7-btn-toggle-override" onclick="Step7Manager.toggleOverridePanel()">&#9881;&#65039; Chỉnh sửa / Cập nhật số liệu nguồn</button>
             </div>
 
-            <!-- Live Data Override Panel -->
             <div id="s7-override-panel" class="s7-override-box mt-12 hidden">
               <div class="chart-toolbar-head">
                 <strong>Cập nhật Số liệu Nguồn (Đồng bộ Real-time sang Tab 1 Minto, Tab 2 Ưu tiên 2 &amp; Chat AI)</strong>
-                <span id="s7-override-badge" class="badge badge-sky">Đang dùng số gốc DA07</span>
+                <span id="s7-override-badge" class="badge badge-sky">Đang dùng số gốc phiên hiện tại</span>
               </div>
               <div class="s7-override-grid mt-12">
                 <div>
@@ -926,26 +1105,25 @@
               </div>
               <div class="btn-row mt-12">
                 <button type="button" class="btn btn-primary btn-sm" id="s7-btn-apply-override" onclick="Step7Manager.applyOverrideFromInputs()">Áp dụng</button>
-                <button type="button" class="btn btn-ghost btn-sm" id="s7-btn-reset-override" onclick="Step7Manager.resetOverrides()">Khôi phục gốc DA07</button>
+                <button type="button" class="btn btn-ghost btn-sm" id="s7-btn-reset-override" onclick="Step7Manager.resetOverrides()">Khôi phục gốc</button>
               </div>
             </div>
 
             <div id="s7-chat-chips" class="prompt-chips mt-12"></div>
-
             <div id="s7-chat-messages" class="chat-messages mt-12"></div>
 
             <div class="chat-input-row mt-12">
-              <input id="s7-chat-input" type="text" class="input-chat" placeholder='Hỏi số liệu hoặc gõ lệnh đổi số (VD: "đổi chi trả TP02 thành 200000", "tăng biên gộp lên 30%")...' onkeydown="if(event.key==='Enter') Step7Manager.sendChat()" />
+              <input id="s7-chat-input" type="text" class="input-chat" placeholder='Hỏi số liệu, hỏi cách đổi số hoặc gõ lệnh (VD: "đổi chi trả TP02 thành 200000", "tại sao Thành thị lãi Nông thôn lỗ?")...' onkeydown="if(event.key==='Enter') Step7Manager.sendChat()" />
               <button type="button" class="btn btn-primary" id="s7-btn-send-chat" onclick="Step7Manager.sendChat()">Gửi câu hỏi</button>
             </div>
           </div>
         </div>
 
-        <!-- TAB 5: KHỐI 4 — KIỂM THỬ, BG10 & TẢI VỀ -->
+        <!-- TAB 5: KIỂM THỬ 30 CÂU, NHẬT KÝ AI & TẢI VỀ 6 TỆP HỒ SƠ -->
         <div id="s7-tab-5" class="s7-tab-panel">
           <div class="card">
             <h3>Bảng Chấm điểm Kiểm thử AI Agent 30 Câu qua 2 Vòng</h3>
-            <p class="muted">Đánh giá trên bộ 30 câu hỏi độc lập (15 số liệu, 6 so sánh, 4 diễn giải/đề xuất, 5 câu bẫy bảo mật).</p>
+            <p class="muted">Tiến triển từ Vòng 1 (<strong>25/30</strong>) lên Vòng 2 (<strong>30/30 · 100%</strong>), chặn <strong>5/5</strong> câu bẫy bảo mật, <strong>0</strong> bịa số.</p>
             <div id="s7-test-30-table" class="table-wrap mt-12"></div>
           </div>
 
@@ -961,32 +1139,59 @@
 
           <div class="card mt-16">
             <h3>Tải xuống Từng Tệp Hồ sơ Bàn giao</h3>
-            <p class="muted">Tạo và tải tệp thật trực tiếp từ dữ liệu và tham số hiện tại.</p>
+            <p class="muted">Mỗi tệp xuất trực tiếp từ dữ liệu sạch và tham số hiện hành (CSV có BOM UTF-8 cho Excel; PDF khổ A4 chống chặn pop-up).</p>
             <div id="s7-download-grid" class="s7-download-grid mt-12"></div>
           </div>
         </div>
 
-        <!-- Thanh chân trang Bước 7 -->
         <div class="step-footer-nav mt-20" data-step-nav="7"></div>
       </section>
     </main>
   </div>
 
-  <!-- ==================== TOP-LEVEL MODALS (TRỰC TIẾP DƯỚI <body>) ==================== -->
-  <!-- Modal Bảng số liệu Bước 5 Chart Studio -->
-  <div id="data-table-modal-backdrop" class="drawer-backdrop hidden" onclick="closeStep5DataTableModal()"></div>
-  <div id="data-table-modal" class="info-modal ds-wide-modal hidden" role="dialog" aria-modal="true" aria-labelledby="data-table-modal-title">
-    <div class="drawer-header">
-      <h3 id="data-table-modal-title">Bảng Số liệu Chi tiết Biểu đồ</h3>
-      <div class="btn-row">
-        <button type="button" class="btn btn-pastel btn-sm" onclick="exportChartCsv()">Tải .CSV</button>
-        <button type="button" class="btn btn-ghost btn-sm" onclick="closeStep5DataTableModal()">&times; Đóng</button>
+  <!-- ==================== CÁC OVERLAY & MODAL DÙNG CHUNG TOÀN ỨNG DỤNG ==================== -->
+  <!-- 1. Modal Bảng số liệu Bước 5 Chart Studio -->
+  <div id="data-table-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="data-table-modal-title" onclick="if(event.target===this) closeStep5DataTableModal()">
+    <div class="ds-modal-dialog">
+      <div class="ds-modal-header">
+        <h3 id="data-table-modal-title">Bảng Số liệu Chi tiết Biểu đồ</h3>
+        <button type="button" class="ds-modal-close" onclick="closeStep5DataTableModal()">Đóng &times;</button>
+      </div>
+      <div id="data-table-modal-body" class="ds-modal-body"></div>
+      <div class="ds-modal-footer">
+        <button type="button" class="ds-btn-outline" onclick="Step5Studio.downloadCsv()">Tải .CSV (UTF-8)</button>
+        <button type="button" class="ds-btn-primary" onclick="closeStep5DataTableModal()">Đóng</button>
       </div>
     </div>
-    <div id="data-table-modal-body" class="drawer-body"></div>
   </div>
 
-  <!-- Preview Modal Bước 6 Dashboard (Xem tuần NVBH & Xem cách tính Doanh số bị ảnh hưởng) -->
+  <!-- 2. Modal Nạp / Đổi Dữ liệu Doanh nghiệp -->
+  <div id="data-upload-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="data-upload-modal-title" onclick="if(event.target===this) closeDataUploadModal()">
+    <div class="ds-modal-dialog">
+      <div class="ds-modal-header">
+        <h3 id="data-upload-modal-title">Đổi / Tải Bộ Dữ liệu Doanh nghiệp Mới</h3>
+        <button type="button" class="ds-modal-close" onclick="closeDataUploadModal()">Đóng &times;</button>
+      </div>
+      <div class="ds-modal-body">
+        <div id="upload-modal-status" class="ds-callout ds-callout-sky" style="margin-bottom:14px;"></div>
+        <div class="ds-upload-drop" onclick="document.getElementById('modal-file-input').click()">
+          <div style="font-size:26px;color:#4F46E5;margin-bottom:6px;">&#8679;</div>
+          <p style="margin:0;font-weight:700;color:#0F172A;">Chọn tệp dữ liệu (<code>.csv</code>, <code>.xlsx</code>, <code>.json</code>)</p>
+          <p style="margin:4px 0 0;font-size:12px;color:#64748B;">Hệ thống tự tạo phiên độc lập và tính lại toàn bộ chỉ số từ dữ liệu mới.</p>
+          <input id="modal-file-input" type="file" multiple accept=".csv,.xlsx,.xls,.json,.parquet" class="hidden" onchange="handleModalFileUpload(this.files)" />
+        </div>
+        <div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;">
+          <button type="button" class="ds-btn-outline" onclick="restoreSampleFromModal('fmcg')">Khôi phục Mẫu 1: Vinamilk</button>
+          <button type="button" class="ds-btn-outline" onclick="restoreSampleFromModal('retail2t')">Nạp Mẫu 2: Bán lẻ 2 bảng</button>
+        </div>
+      </div>
+      <div class="ds-modal-footer">
+        <button type="button" class="ds-btn-primary" onclick="closeDataUploadModal()">Hoàn tất</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Preview Modal Bước 6 Dashboard -->
   <div id="ds-preview-backdrop" class="drawer-backdrop hidden" onclick="DecisionDashboardF.closePreviewModal()"></div>
   <div id="ds-preview-modal" class="info-modal ds-wide-modal hidden" role="dialog" aria-modal="true" aria-labelledby="ds-preview-modal-title">
     <div class="drawer-header">
@@ -996,10 +1201,19 @@
     <div id="ds-preview-modal-body" class="drawer-body"></div>
   </div>
 
-  <script src="./zip_builder.js?v=18"></script>
-  <script src="./static_engine.js?v=14"></script>
-  <script src="./dashboard_f.js?v=18"></script>
-  <script src="./step457_modules.js?v=18"></script>
-  <script src="./app.js?v=18"></script>
+  <!-- 4. Toast Notification (#toast-box) -->
+  <div id="toast-box" class="hidden" role="status" aria-live="polite">
+    <div class="ds-toast-pill">
+      <span class="ds-toast-dot"></span>
+      <span id="toast-box-text"></span>
+    </div>
+  </div>
+
+  <script src="./zip_builder.js?v=19"></script>
+  <script src="./deliverables_builder.js?v=19"></script>
+  <script src="./static_engine.js?v=19"></script>
+  <script src="./dashboard_f.js?v=19"></script>
+  <script src="./step457_modules.js?v=19"></script>
+  <script src="./app.js?v=19"></script>
 </body>
 </html>

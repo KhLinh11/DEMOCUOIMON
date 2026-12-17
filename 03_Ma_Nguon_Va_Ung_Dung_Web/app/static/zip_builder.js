@@ -115,5 +115,9 @@
     setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
   }
 
-  global.DecisionZip = { createZipBlob, downloadFile };
+  function downloadBlob(filename, blob) {
+    return downloadFile(filename, blob, 'application/zip');
+  }
+
+  global.DecisionZip = { createZipBlob, downloadFile, downloadBlob };
 })(window);
